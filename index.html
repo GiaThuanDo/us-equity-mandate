@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>US Equity Mandate Screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a mission-control readout: the data speaks, words only where the picture needs them
+   IDEA a particle screen: 780 funds as points of light pushed through four laser gates
+   PICTURE one full-screen stage of glowing particles that regroup scene to scene, with beams sweeping at each gate
+   COLOUR deep space #05070d, cyan #4de1ff for funds in play, gold #ffce40 for survivors only, steel for the eliminated
+   TYPE Sora for the question and headlines, JetBrains Mono for every number and axis
+   LAYOUT question and gate status across the top, stage fills the rest, one-line control bar at the bottom; phone keeps the same order */
+:root{color-scheme:dark;--bg:#05070d;--tx:#e6ecf8;--mu:#8693ae;--cy:#4de1ff;--go:#ffce40;--warn:#ff8a4c;--ln:rgba(130,160,220,.14);--glass:rgba(14,20,36,.72)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 Sora,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(1100px 620px at 78% -8%,rgba(46,98,220,.20),transparent 62%),radial-gradient(800px 520px at -5% 105%,rgba(0,190,255,.08),transparent 60%),var(--bg)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:18px max(20px,3vw) 14px;border-bottom:1px solid var(--ln)}
+.q{flex:1 1 420px;margin:0;font-weight:400;font-size:clamp(15px,1.35vw,19px);line-height:1.35;letter-spacing:-.005em;text-wrap:balance}
+.q b{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;font:500 13px/1 "JetBrains Mono",ui-monospace,monospace}
+.chips li{flex:none;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--ln);border-radius:16px;color:var(--mu);transition:color .4s,border-color .4s,box-shadow .4s,background .4s;white-space:nowrap}
+.chips li b{font-weight:600;color:var(--go);min-width:0;display:none}
+.chips li.lit{color:var(--tx);border-color:rgba(77,225,255,.45)}
+.chips li.lit b{display:inline}
+.chips li.prop{border-style:dashed}
+.chips li.now{background:rgba(77,225,255,.10);border-color:var(--cy);box-shadow:0 0 18px rgba(77,225,255,.35)}
+.stage{position:relative;overflow:hidden;touch-action:pan-y}
+.stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(120,150,230,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,230,.05) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 30%,transparent 85%);mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 30%,transparent 85%);pointer-events:none}
+.stage canvas,.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.stage svg{pointer-events:none;opacity:0}
+.stage svg.on{opacity:1;transition:opacity .5s ease .55s}
+.stage svg.step{transition:none}
+.stage svg.step .lb,.stage svg.step .id,.stage svg.step .ld,.stage svg.step .zone,.stage svg.step .th,.stage svg.step .tg{animation:fin .45s ease .6s both}
+@keyframes fin{from{opacity:0}}
+.hud{position:absolute;left:max(20px,3vw);right:max(20px,3vw);top:22px;display:flex;justify-content:space-between;align-items:flex-start;gap:24px;pointer-events:none;z-index:2}
+#hd{margin:0;font-weight:600;font-size:clamp(24px,2.6vw,38px);line-height:1.08;letter-spacing:-.025em;max-width:16em;text-wrap:balance}
+#hd.in{animation:hin .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes hin{from{opacity:0;transform:translateY(10px);filter:blur(4px)}}
+#ro{display:flex;gap:28px;text-align:right}
+#ro div{display:grid;justify-items:end}
+#ro b{font:500 clamp(28px,3vw,44px)/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#ro span{font:400 13px/1.3 "JetBrains Mono",ui-monospace,monospace;color:var(--mu);margin-top:6px}
+#ro .go b{color:var(--go);text-shadow:0 0 24px rgba(255,206,64,.45)}
+#ro .cy b{color:var(--cy);text-shadow:0 0 24px rgba(77,225,255,.45)}
+#ro .mu b{color:var(--mu)}
+nav{display:flex;align-items:center;gap:10px;padding:10px max(16px,3vw);border-top:1px solid var(--ln)}
+nav button{height:40px;min-width:44px;padding:0 12px;border:1px solid var(--ln);border-radius:10px;background:rgba(255,255,255,.02);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:500 13px "JetBrains Mono",ui-monospace,monospace;color:var(--mu)}
+nav button:hover{color:var(--tx);border-color:rgba(130,160,220,.4)}
+nav button:focus-visible,.pre button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+nav button[aria-pressed=true]{color:var(--tx);border-color:var(--cy)}
+#next{color:#05070d;background:var(--cy);border-color:var(--cy);font-weight:600;box-shadow:0 0 20px rgba(77,225,255,.35)}
+#next:hover{color:#05070d}
+nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.prog{flex:1;display:flex;gap:3px;align-items:center}
+.prog button{flex:1;min-width:0;height:40px;padding:0;border:0;background:none;border-radius:0;position:relative}
+.prog button::after{content:"";position:absolute;left:0;right:0;top:18px;height:3px;border-radius:2px;background:rgba(130,160,220,.16)}
+.prog button.done::after{background:rgba(77,225,255,.45)}
+.prog button.cur::after{background:var(--cy);box-shadow:0 0 10px var(--cy)}
+#ctr{font:500 13px "JetBrains Mono",ui-monospace,monospace;color:var(--mu);white-space:nowrap;font-variant-numeric:tabular-nums}
+#notes{position:absolute;left:max(20px,3vw);bottom:18px;max-width:560px;padding:16px 18px;border:1px solid var(--ln);border-radius:14px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:14px;line-height:1.55;z-index:3}
+#notes p{margin:0}
+#sp{position:absolute;right:max(20px,3vw);top:96px;width:290px;padding:18px;border:1px solid var(--ln);border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:3;display:grid;gap:6px}
+#sp label{display:grid;font:500 13px "JetBrains Mono",ui-monospace,monospace;color:var(--mu)}
+#sp label span{display:flex;justify-content:space-between}
+#sp output{color:var(--tx)}
+.pre{display:flex;gap:6px;margin-bottom:6px}
+.pre button{flex:1;height:36px;border:1px solid var(--ln);border-radius:9px;background:none;cursor:pointer;font:500 12.5px "JetBrains Mono",ui-monospace,monospace;color:var(--mu)}
+.pre button[aria-pressed=true]{color:var(--tx);border-color:var(--go);box-shadow:inset 0 0 0 1px rgba(255,206,64,.35)}
+input[type=range]{width:100%;height:36px;margin:0;background:none;-webkit-appearance:none;appearance:none}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:rgba(130,160,220,.25);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7.5px;border-radius:50%;background:var(--go);box-shadow:0 0 12px rgba(255,206,64,.7)}
+input[type=range]::-moz-range-track{height:3px;background:rgba(130,160,220,.25);border-radius:2px}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--go);box-shadow:0 0 12px rgba(255,206,64,.7)}
+input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:2px;border-radius:4px}
+#sIds{font:400 12.5px/1.5 "JetBrains Mono",ui-monospace,monospace;color:var(--mu);min-height:38px;margin-top:4px}
+#tip{position:absolute;z-index:4;pointer-events:none;padding:10px 12px;border:1px solid rgba(77,225,255,.35);border-radius:10px;background:rgba(8,12,24,.92);font:400 12.5px/1.5 "JetBrains Mono",ui-monospace,monospace;color:var(--tx);box-shadow:0 0 24px rgba(77,225,255,.15);max-width:260px}
+#tip b{display:block;font-weight:600;color:var(--cy);margin-bottom:2px}
+.ov text{paint-order:stroke;stroke:#05070d;stroke-width:4px;stroke-linejoin:round}
+.ov .t{font:400 13px "JetBrains Mono",ui-monospace,monospace;fill:var(--mu)}
+.ov .at{font:500 13px "JetBrains Mono",ui-monospace,monospace;fill:#a9b4cc}
+.ov .lb{font:600 13px Sora,system-ui,sans-serif;fill:var(--tx)}
+.ov .id{font:600 13px "JetBrains Mono",ui-monospace,monospace;fill:var(--tx)}
+.ov .idg{font:600 13px "JetBrains Mono",ui-monospace,monospace;fill:var(--go)}
+.ov .big{font:500 30px "JetBrains Mono",ui-monospace,monospace;fill:var(--tx);letter-spacing:-.03em}
+.ov .bigg{font:500 30px "JetBrains Mono",ui-monospace,monospace;fill:var(--go);letter-spacing:-.03em}
+.ov .qc{font:500 22px "JetBrains Mono",ui-monospace,monospace;fill:rgba(134,147,174,.55)}
+.ov .qcy{font:500 22px "JetBrains Mono",ui-monospace,monospace;fill:var(--cy)}
+.ov .gd{stroke:rgba(130,160,220,.09);stroke-width:1}
+.ov .bs{stroke:rgba(130,160,220,.35);stroke-width:1}
+.ov .th{stroke:var(--cy);stroke-width:1.5;stroke-dasharray:6 5}
+.ov .tg{stroke:var(--go);stroke-width:2}
+.ov .tm{stroke:var(--mu);stroke-width:1.5;stroke-dasharray:4 4}
+.ov .ld{stroke:rgba(170,190,230,.35);stroke-width:1;fill:none}
+.ov .br{stroke:rgba(120,170,255,.5);stroke-width:1.5;fill:none}
+.ov .zone{fill:url(#zg)}
+.ov .trk{fill:rgba(130,160,220,.14)}
+.ov .bar{fill:var(--cy)}
+.ov .barw{fill:var(--warn)}
+.ov .ring{fill:none;stroke:rgba(130,160,220,.16);stroke-width:3}
+.ov .arc{fill:none;stroke:var(--go);stroke-width:3;stroke-linecap:round}
+.ov .warn{font:600 13px "JetBrains Mono",ui-monospace,monospace;fill:var(--warn)}
+#cols{display:none}
+@media(max-width:700px){
+header{padding:12px 14px 10px;gap:8px}
+.q{font-size:14.5px;flex-basis:100%}
+.chips{flex-wrap:nowrap;overflow-x:auto;width:100%;gap:6px;scrollbar-width:none}
+.chips li{height:28px;padding:0 10px;font-size:12px}
+.hud{left:14px;right:14px;top:14px;flex-direction:column;gap:8px}
+#hd{font-size:22px}
+#ro{text-align:left;gap:18px}
+#ro div{justify-items:start}
+#ro b{font-size:24px}
+#ro span{margin-top:3px;font-size:12px}
+nav{padding:8px 10px;gap:6px}
+#fs{display:none}
+#sp{left:10px;right:10px;top:auto;bottom:10px;width:auto;padding:12px;gap:0;grid-template-columns:1fr 1fr;column-gap:12px}
+#sp .pre,#sp #sIds{grid-column:1/-1}
+#notes{left:10px;right:10px;bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){#hd.in{animation:none}.stage svg.on{transition:none}.stage svg.step *{animation:none!important}.chips li{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<p class="q">Under a strict discretionary mandate for <b>US equities</b>, which funds survive, and what distinguishes the top picks?</p>
+<ol class="chips" id="chips" aria-label="Mandate gates">
+<li>TER &lt; peer median<b></b></li>
+<li>Sharpe 3Y &gt; peer median<b></b></li>
+<li>Alpha 1Y &gt; 0%<b></b></li>
+<li>AUM ≥ $100M<b></b></li>
+<li class="prop" title="Proposed fifth gate">+ Return ÷ drawdown &gt; median<b></b></li>
+</ol>
+</header>
+<div class="stage" id="stage">
+<svg id="bgv" class="ov" aria-hidden="true"></svg>
+<canvas id="cv" aria-label="Animated particle chart of 780 funds"></canvas>
+<svg id="ov" class="ov" aria-hidden="true"></svg>
+<div class="hud"><h2 id="hd" aria-live="polite"></h2><div id="ro"></div></div>
+<div id="sp" hidden>
+<div class="pre" role="group" aria-label="Presets"><button type="button" data-pre="0" aria-pressed="true">Mandate</button><button type="button" data-pre="1" aria-pressed="false">Stricter</button><button type="button" data-pre="2" aria-pressed="false">Looser</button></div>
+<label for="sTer"><span>TER &lt; <output id="oTer"></output></span><input id="sTer" type="range" min="0.05" max="1.4" step="0.005"></label>
+<label for="sSh"><span>Sharpe &gt; <output id="oSh"></output></span><input id="sSh" type="range" min="-0.6" max="1.2" step="0.01"></label>
+<label for="sXr"><span>Alpha &gt; <output id="oXr"></output></span><input id="sXr" type="range" min="-6" max="11" step="0.1"></label>
+<label for="sAum"><span>AUM ≥ <output id="oAum"></output></span><input id="sAum" type="range" min="0" max="2000" step="10"></label>
+<div id="sIds"></div>
+</div>
+<aside id="notes" hidden><p id="notesTx"></p></aside>
+<div id="tip" hidden></div>
+</div>
+<nav aria-label="Presentation">
+<button id="prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div class="prog" id="prog"></div>
+<span id="ctr"></span>
+<button id="nb" type="button" aria-pressed="false" title="Speaker notes (N)">Notes</button>
+<button id="fs" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button id="next" type="button" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</nav>
+</div>
+<script type="application/json" id="data">{"uni":[[0,5,2,2],[1,5,2,4],[2,7,4,3],[3,0,0,0],[4,6,3,0],[5,2,0,2],[6,5,2,2],[7,4,1,0],[8,0,0,0],[9,2,0,0],[10,4,1,1],[11,2,0,0],[12,6,3,1],[13,4,1,1],[14,1,0,3],[15,3,1,1],[16,6,3,0],[17,7,4,0],[18,1,0,1],[19,5,2,3],[20,2,0,4],[21,5,2,1],[22,2,0,3],[23,7,4,1],[24,1,0,2],[25,7,4,3],[26,4,1,1],[27,0,0,4],[28,1,0,1],[29,6,3,3],[30,3,1,2],[31,2,0,3],[32,1,0,4],[33,7,4,3],[34,3,1,0],[35,1,0,2],[36,2,0,2],[37,7,4,2],[38,4,1,0],[39,5,2,1],[40,5,2,0],[41,1,0,0],[42,3,1,3],[43,0,0,1],[44,2,0,2],[45,1,0,3],[46,2,0,2],[47,4,1,2],[48,7,4,3],[49,5,2,1],[50,1,0,2],[51,0,0,2],[52,2,0,2],[53,3,1,1],[54,1,0,4],[55,5,2,1],[56,7,4,0],[57,3,1,2],[58,5,2,4],[59,0,0,0],[60,3,1,4],[61,7,4,3],[62,5,2,2],[63,6,3,4],[64,4,1,1],[65,6,3,3],[66,5,2,1],[67,0,0,4],[68,2,0,1],[69,7,4,4],[70,2,0,4],[71,4,1,3],[72,1,0,3],[73,2,0,3],[74,1,0,0],[75,2,0,3],[76,4,1,3],[77,2,0,1],[78,6,3,1],[79,6,3,0],[80,4,1,2],[81,5,2,2],[82,2,0,3],[83,5,2,1],[84,2,0,2],[85,5,2,4],[86,2,0,3],[87,1,0,0],[88,3,1,2],[89,2,0,0],[90,7,4,0],[91,3,1,1],[92,7,4,1],[93,7,4,3],[94,4,1,0],[95,6,3,3],[96,0,0,2],[97,4,1,1],[98,3,1,0],[99,2,0,2],[100,1,0,0],[101,1,0,0],[102,7,4,1],[103,6,3,0],[104,4,1,3],[105,7,4,2],[106,4,1,3],[107,0,0,0],[108,6,3,3],[109,4,1,4],[110,4,1,2],[111,7,4,2],[112,2,0,2],[113,0,0,1],[114,2,0,2],[115,7,4,0],[116,5,2,3],[117,5,2,0],[118,2,0,2],[119,4,1,3],[120,3,1,3],[121,7,4,0],[122,4,1,0],[123,7,4,0],[124,4,1,3],[125,1,0,1],[126,4,1,4],[127,5,2,3],[128,1,0,3],[129,7,4,0],[130,5,2,1],[131,6,3,3],[132,2,0,1],[133,6,3,2],[134,3,1,4],[135,6,3,0],[136,7,4,1],[137,2,0,1],[138,4,1,1],[139,2,0,1],[140,7,4,4],[141,2,0,0],[142,4,1,4],[143,5,2,3],[144,3,1,2],[145,6,3,1],[146,3,1,0],[147,0,0,2],[148,1,0,1],[149,5,2,1],[150,1,0,2],[151,0,0,2],[152,5,2,4],[153,4,1,0],[154,4,1,2],[155,5,2,2],[156,4,1,0],[157,3,1,3],[158,6,3,0],[159,1,0,3],[160,4,1,0],[161,7,4,3],[162,5,2,2],[163,0,0,3],[164,1,0,2],[165,3,1,1],[166,1,0,2],[167,1,0,0],[168,7,4,1],[169,7,4,2],[170,3,1,3],[171,1,0,3],[172,1,0,4],[173,0,0,0],[174,4,1,3],[175,2,0,3],[176,6,3,2],[177,6,3,3],[178,2,0,0],[179,5,2,3],[180,2,0,4],[181,2,0,2],[182,1,0,0],[183,2,0,1],[184,3,1,2],[185,7,4,0],[186,1,0,2],[187,1,0,1],[188,1,0,3],[189,6,3,3],[190,3,1,0],[191,1,0,3],[192,5,2,0],[193,1,0,2],[194,5,2,0],[195,3,1,0],[196,3,1,0],[197,1,0,2],[198,7,4,3],[199,0,0,2],[200,6,3,0],[201,6,3,3],[202,4,1,2],[203,2,0,3],[204,3,1,3],[205,2,0,3],[206,7,4,4],[207,2,0,3],[208,3,1,0],[209,4,1,3],[210,1,0,3],[211,7,4,4],[212,5,2,0],[213,2,0,1],[214,4,1,0],[215,6,3,4],[216,3,1,3],[217,7,4,3],[218,2,0,0],[219,1,0,0],[220,1,0,2],[221,2,0,2],[222,6,3,0],[223,2,0,1],[224,1,0,1],[225,0,0,3],[226,2,0,0],[227,1,0,3],[228,0,0,4],[229,6,3,2],[230,6,3,0],[231,6,3,1],[232,3,1,0],[233,0,0,2],[234,5,2,0],[235,2,0,0],[236,1,0,1],[237,0,0,2],[238,7,4,0],[239,3,1,1],[240,3,1,2],[241,5,2,3],[242,2,0,1],[243,3,1,1],[244,3,1,0],[245,0,0,2],[246,0,0,0],[247,2,0,3],[248,6,3,3],[249,7,4,2],[250,6,3,4],[251,0,0,2],[252,6,3,1],[253,1,0,1],[254,6,3,2],[255,4,1,3],[256,7,4,1],[257,0,0,4],[258,4,1,2],[259,2,0,2],[260,7,4,1],[261,0,0,1],[262,1,0,2],[263,3,1,3],[264,1,0,0],[265,5,2,0],[266,5,2,2],[267,0,0,0],[268,2,0,3],[269,7,4,2],[270,6,3,0],[271,4,1,1],[272,0,0,3],[273,0,0,0],[274,6,3,1],[275,4,1,1],[276,1,0,0],[277,2,0,0],[278,1,0,0],[279,4,1,3],[280,5,2,0],[281,6,3,2],[282,0,0,0],[283,5,2,1],[284,5,2,1],[285,5,2,2],[286,7,4,4],[287,3,1,2],[288,1,0,0],[289,1,0,3],[290,7,4,3],[291,1,0,0],[292,6,3,2],[293,1,0,4],[294,2,0,2],[295,3,1,3],[296,2,0,2],[297,3,1,3],[298,3,1,0],[299,5,2,0],[300,3,1,1],[301,6,3,1],[302,7,4,3],[303,3,1,2],[304,5,2,0],[305,0,0,4],[306,1,0,2],[307,3,1,4],[308,2,0,2],[309,4,1,1],[310,5,2,1],[311,6,3,0],[312,2,0,3],[313,4,1,3],[314,5,2,1],[315,7,4,0],[316,6,3,2],[317,0,0,2],[318,0,0,3],[319,2,0,1],[320,1,0,3],[321,3,1,1],[322,2,0,3],[323,7,4,2],[324,2,0,2],[325,2,0,2],[326,0,0,3],[327,6,3,1],[328,6,3,0],[329,6,3,2],[330,4,1,3],[331,1,0,1],[332,2,0,3],[333,2,0,0],[334,5,2,1],[335,4,1,2],[336,2,0,2],[337,6,3,0],[338,4,1,1],[339,1,0,1],[340,2,0,2],[341,5,2,0],[342,5,2,2],[343,4,1,3],[344,1,0,4],[345,0,0,2],[346,0,0,3],[347,5,2,2],[348,6,3,1],[349,2,0,1],[350,6,3,3],[351,0,0,1],[352,1,0,1],[353,2,0,2],[354,5,2,2],[355,0,0,3],[356,4,1,1],[357,1,0,1],[358,5,2,0],[359,6,3,1],[360,6,3,1],[361,1,0,3],[362,5,2,1],[363,4,1,2],[364,7,4,2],[365,4,1,0],[366,5,2,0],[367,3,1,0],[368,2,0,3],[369,0,0,1],[370,2,0,2],[371,6,3,4],[372,4,1,1],[373,3,1,4],[374,0,0,2],[375,6,3,2],[376,2,0,0],[377,7,4,3],[378,0,0,3],[379,5,2,4],[380,6,3,0],[381,7,4,0],[382,6,3,0],[383,4,1,0],[384,5,2,2],[385,3,1,1],[386,0,0,4],[387,7,4,2],[388,0,0,3],[389,5,2,2],[390,5,2,3],[391,7,4,1],[392,4,1,3],[393,1,0,0],[394,7,4,3],[395,4,1,3],[396,1,0,0],[397,6,3,3],[398,1,0,1],[399,7,4,1],[400,6,3,0],[401,6,3,1],[402,1,0,4],[403,0,0,1],[404,2,0,0],[405,1,0,2],[406,7,4,4],[407,5,2,1],[408,1,0,0],[409,5,2,2],[410,2,0,4],[411,0,0,0],[412,3,1,1],[413,7,4,4],[414,3,1,0],[415,5,2,1],[416,6,3,2],[417,4,1,3],[418,1,0,1],[419,3,1,1],[420,7,4,0],[421,7,4,3],[422,0,0,4],[423,1,0,2],[424,4,1,1],[425,0,0,4],[426,7,4,3],[427,1,0,4],[428,3,1,0],[429,4,1,4],[430,2,0,3],[431,2,0,1],[432,3,1,0],[433,6,3,4],[434,6,3,3],[435,3,1,3],[436,2,0,1],[437,7,4,0],[438,7,4,4],[439,0,0,4],[440,6,3,1],[441,3,1,3],[442,1,0,3],[443,0,0,1],[444,2,0,4],[445,3,1,3],[446,6,3,2],[447,1,0,1],[448,0,0,1],[449,2,0,1],[450,2,0,0],[451,1,0,4],[452,4,1,3],[453,1,0,1],[454,6,3,4],[455,6,3,1],[456,1,0,3],[457,5,2,0],[458,4,1,2],[459,0,0,0],[460,0,0,0],[461,6,3,3],[462,6,3,4],[463,0,0,4],[464,1,0,0],[465,2,0,3],[466,2,0,3],[467,6,3,2],[468,4,1,0],[469,6,3,3],[470,2,0,2],[471,3,1,1],[472,5,2,0],[473,2,0,2],[474,1,0,2],[475,1,0,2],[476,2,0,4],[477,6,3,1],[478,7,4,0],[479,0,0,0],[480,7,4,2],[481,2,0,2],[482,3,1,2],[483,0,0,3],[484,6,3,4],[485,1,0,0],[486,6,3,2],[487,1,0,1],[488,1,0,3],[489,5,2,1],[490,0,0,3],[491,0,0,2],[492,4,1,2],[493,2,0,0],[494,7,4,2],[495,2,0,0],[496,2,0,2],[497,5,2,2],[498,1,0,0],[499,4,1,2],[500,3,1,1],[501,6,3,4],[502,0,0,2],[503,5,2,1],[504,4,1,1],[505,0,0,3],[506,1,0,1],[507,7,4,3],[508,4,1,3],[509,1,0,0],[510,4,1,3],[511,5,2,2],[512,3,1,2],[513,1,0,0],[514,4,1,4],[515,6,3,1],[516,7,4,1],[517,7,4,3],[518,2,0,3],[519,1,0,2],[520,3,1,3],[521,7,4,1],[522,0,0,0],[523,4,1,2],[524,5,2,2],[525,2,0,2],[526,6,3,0],[527,2,0,1],[528,0,0,2],[529,0,0,1],[530,2,0,2],[531,4,1,1],[532,4,1,1],[533,3,1,4],[534,0,0,3],[535,6,3,0],[536,1,0,0],[537,7,4,4],[538,5,2,1],[539,4,1,3],[540,1,0,1],[541,0,0,1],[542,3,1,2],[543,0,0,3],[544,5,2,4],[545,6,3,0],[546,1,0,3],[547,3,1,0],[548,5,2,0],[549,3,1,2],[550,2,0,3],[551,0,0,2],[552,1,0,0],[553,2,0,4],[554,7,4,0],[555,6,3,0],[556,2,0,2],[557,6,3,3],[558,2,0,1],[559,6,3,1],[560,5,2,0],[561,2,0,1],[562,1,0,3],[563,2,0,2],[564,0,0,0],[565,3,1,1],[566,6,3,2],[567,0,0,3],[568,3,1,2],[569,1,0,3],[570,7,4,3],[571,6,3,0],[572,4,1,2],[573,2,0,0],[574,2,0,1],[575,6,3,0],[576,3,1,1],[577,6,3,4],[578,6,3,4],[579,4,1,4],[580,4,1,3],[581,5,2,1],[582,6,3,3],[583,3,1,4],[584,1,0,3],[585,4,1,0],[586,0,0,1],[587,0,0,1],[588,0,0,2],[589,3,1,0],[590,5,2,2],[591,3,1,0],[592,5,2,2],[593,5,2,0],[594,0,0,2],[595,5,2,2],[596,7,4,1],[597,6,3,2],[598,7,4,2],[599,0,0,0],[600,2,0,4],[601,4,1,3],[602,2,0,4],[603,0,0,1],[604,7,4,3],[605,0,0,2],[606,0,0,0],[607,0,0,1],[608,2,0,3],[609,4,1,0],[610,2,0,1],[611,7,4,3],[612,3,1,1],[613,6,3,2],[614,2,0,3],[615,1,0,1],[616,5,2,2],[617,6,3,2],[618,6,3,3],[619,3,1,0],[620,5,2,0],[621,2,0,1],[622,5,2,4],[623,1,0,3],[624,2,0,3],[625,5,2,2],[626,6,3,4],[627,6,3,2],[628,4,1,3],[629,5,2,4],[630,4,1,3],[631,7,4,3],[632,5,2,2],[633,5,2,1],[634,7,4,1],[635,4,1,4],[636,0,0,0],[637,1,0,0],[638,3,1,0],[639,0,0,3],[640,3,1,4],[641,6,3,3],[642,4,1,0],[643,1,0,2],[644,0,0,1],[645,5,2,0],[646,4,1,0],[647,7,4,1],[648,4,1,0],[649,1,0,4],[650,1,0,1],[651,5,2,0],[652,3,1,1],[653,2,0,2],[654,4,1,3],[655,1,0,0],[656,2,0,1],[657,0,0,4],[658,1,0,1],[659,1,0,4],[660,6,3,2],[661,6,3,2],[662,2,0,0],[663,5,2,2],[664,7,4,0],[665,0,0,4],[666,6,3,0],[667,4,1,0],[668,2,0,3],[669,2,0,2],[670,4,1,3],[671,5,2,1],[672,2,0,4],[673,7,4,4],[674,7,4,0],[675,0,0,2],[676,5,2,0],[677,2,0,2],[678,0,0,2],[679,5,2,1],[680,7,4,3],[681,5,2,3],[682,3,1,1],[683,7,4,2],[684,7,4,1],[685,6,3,1],[686,6,3,2],[687,1,0,1],[688,0,0,2],[689,5,2,4],[690,5,2,2],[691,2,0,2],[692,1,0,2],[693,2,0,2],[694,1,0,0],[695,7,4,4],[696,7,4,1],[697,0,0,0],[698,3,1,1],[699,3,1,3],[700,3,1,0],[701,0,0,1],[702,0,0,2],[703,6,3,0],[704,1,0,1],[705,2,0,4],[706,3,1,3],[707,4,1,2],[708,2,0,2],[709,2,0,3],[710,1,0,2],[711,1,0,4],[712,4,1,1],[713,0,0,2],[714,5,2,1],[715,7,4,0],[716,0,0,1],[717,6,3,0],[718,7,4,1],[719,4,1,0],[720,2,0,0],[721,7,4,2],[722,5,2,0],[723,2,0,0],[724,3,1,2],[725,2,0,2],[726,7,4,0],[727,7,4,1],[728,2,0,4],[729,5,2,1],[730,6,3,2],[731,6,3,0],[732,4,1,0],[733,5,2,2],[734,6,3,0],[735,4,1,1],[736,2,0,3],[737,3,1,2],[738,1,0,0],[739,7,4,3],[740,3,1,1],[741,2,0,0],[742,4,1,2],[743,5,2,3],[744,3,1,3],[745,7,4,2],[746,3,1,3],[747,7,4,3],[748,6,3,0],[749,3,1,0],[750,5,2,3],[751,2,0,2],[752,3,1,2],[753,7,4,1],[754,3,1,0],[755,1,0,1],[756,2,0,4],[757,3,1,0],[758,4,1,3],[759,1,0,4],[760,5,2,1],[761,6,3,1],[762,7,4,0],[763,3,1,3],[764,0,0,0],[765,0,0,3],[766,5,2,0],[767,0,0,1],[768,6,3,2],[769,5,2,1],[770,3,1,3],[771,5,2,0],[772,6,3,2],[773,5,2,3],[774,7,4,0],[775,2,0,2],[776,3,1,2],[777,2,0,3],[778,4,1,2],[779,5,2,2]],"peers":[{"n":7,"style":"Aggressive","ter":0.41,"sh":0.75,"xr":2.27,"aum":529.71,"r1":25.57,"r3":-5.55,"r5":14.23,"vol":17.72,"mdd":-20.98,"fl":149.28,"turn":13.01,"ten":0.2,"top":5.34,"cash":0.53,"st":4,"inc":2018,"drop":"fee","nv":0,"var":0,"pt":0.262,"ps":0.756,"px":0.667,"sc":0.562,"dom":"Luxembourg","cur":"JPY","sfdr":"N/A","og":49.27,"ogb":0,"cm":0.678,"rv2":-0.426,"lo":-0.595,"hi":-0.313,"alt":0},{"n":34,"style":"Growth","ter":0.34,"sh":-0.53,"xr":-1.52,"aum":357.89,"r1":35.58,"r3":19.35,"r5":16.27,"vol":null,"mdd":-25.88,"fl":-81.65,"turn":53.55,"ten":4.55,"top":7.39,"cash":5.61,"st":4,"inc":2017,"drop":"fee","nv":1,"var":0,"pt":0.429,"ps":0.049,"px":0.214,"sc":0.231,"dom":"Ireland","cur":"GBP","sfdr":"Article 6","og":-25.19,"ogb":0,"cm":0.629,"rv2":null,"lo":null,"hi":null,"alt":0},{"n":38,"style":"Growth","ter":0.26,"sh":0.35,"xr":4.67,"aum":3110.5,"r1":17.31,"r3":-2.64,"r5":1.47,"vol":null,"mdd":-18.99,"fl":365.61,"turn":21.4,"ten":4.05,"top":11.38,"cash":2.85,"st":2,"inc":2004,"drop":"sharpe","nv":0,"var":0,"pt":0.571,"ps":0.293,"px":0.833,"sc":0.566,"dom":"France","cur":"USD","sfdr":"Article 6","og":15.63,"ogb":0,"cm":0.077,"rv2":null,"lo":null,"hi":null,"alt":0},{"n":94,"style":"Blend","ter":0.35,"sh":0.83,"xr":0.74,"aum":665.39,"r1":6.25,"r3":6.13,"r5":9.63,"vol":6.74,"mdd":-2.0,"fl":-159.72,"turn":76.12,"ten":2.64,"top":9.13,"cash":3.97,"st":4,"inc":2018,"drop":"fee","nv":0,"var":0,"pt":0.381,"ps":0.805,"px":0.476,"sc":0.554,"dom":"Ireland","cur":"JPY","sfdr":"N/A","og":-20.57,"ogb":0,"cm":4.815,"rv2":0.613,"lo":0.168,"hi":0.909,"alt":0},{"n":98,"style":"Value","ter":0.29,"sh":-0.01,"xr":3.15,"aum":701.54,"r1":36.38,"r3":-5.33,"r5":8.33,"vol":17.42,"mdd":-12.73,"fl":511.97,"turn":25.34,"ten":0.2,"top":9.97,"cash":1.91,"st":null,"inc":2001,"drop":"sharpe","nv":1,"var":0,"pt":0.5,"ps":0.146,"px":0.762,"sc":0.469,"dom":"Ireland","cur":"USD","sfdr":"article 6","og":368.32,"ogb":0,"cm":0.654,"rv2":-0.421,"lo":-0.593,"hi":-0.306,"alt":0},{"n":122,"style":"Aggressive","ter":0.58,"sh":0.27,"xr":-2.01,"aum":6230.14,"r1":22.66,"r3":11.19,"r5":7.81,"vol":7.21,"mdd":-18.13,"fl":331.08,"turn":90.73,"ten":1.85,"top":12.66,"cash":4.7,"st":null,"inc":2008,"drop":"fee","nv":0,"var":0,"pt":0.119,"ps":0.22,"px":0.19,"sc":0.176,"dom":"luxembourg","cur":"EUR","sfdr":"Article 8","og":6.88,"ogb":0,"cm":0.431,"rv2":1.275,"lo":0.859,"hi":1.552,"alt":0},{"n":146,"style":"Income","ter":0.36,"sh":0.3,"xr":-2.97,"aum":232.48,"r1":4.51,"r3":7.38,"r5":-2.38,"vol":5.58,"mdd":-20.29,"fl":-122.91,"turn":43.45,"ten":2.53,"top":16.26,"cash":0.0,"st":4,"inc":2003,"drop":"fee","nv":1,"var":0,"pt":0.321,"ps":0.268,"px":0.143,"sc":0.244,"dom":"luxembourg","cur":"EUR","sfdr":"Article 9","og":-36.14,"ogb":0,"cm":-0.117,"rv2":0.964,"lo":0.427,"hi":1.323,"alt":0},{"n":153,"style":"Blend","ter":0.1,"sh":0.8,"xr":-2.08,"aum":1559.81,"r1":21.96,"r3":17.63,"r5":2.37,"vol":14.08,"mdd":-8.42,"fl":64.86,"turn":67.02,"ten":15.51,"top":8.19,"cash":3.31,"st":4,"inc":2000,"drop":"alpha","nv":0,"var":0,"pt":0.929,"ps":0.78,"px":0.167,"sc":0.625,"dom":"luxembourg","cur":"JPY","sfdr":"N/A","og":5.29,"ogb":0,"cm":0.281,"rv2":1.11,"lo":0.897,"hi":1.252,"alt":0},{"n":156,"style":"Growth","ter":0.07,"sh":0.73,"xr":-5.63,"aum":null,"r1":9.53,"r3":10.57,"r5":10.28,"vol":14.56,"mdd":-12.42,"fl":-402.8,"turn":76.77,"ten":5.1,"top":6.29,"cash":2.89,"st":4,"inc":2021,"drop":"alpha","nv":0,"var":0,"pt":0.964,"ps":0.732,"px":0.048,"sc":0.581,"dom":"Luxembourg","cur":"GBP","sfdr":"Art 9","og":null,"ogb":0,"cm":0.828,"rv2":0.589,"lo":0.383,"hi":0.726,"alt":0},{"n":160,"style":"Value","ter":0.13,"sh":0.9,"xr":0.35,"aum":24.44,"r1":null,"r3":10.77,"r5":-0.14,"vol":null,"mdd":-15.91,"fl":93.53,"turn":30.93,"ten":7.12,"top":10.66,"cash":6.35,"st":4,"inc":2015,"drop":"aum","nv":0,"var":0,"pt":0.905,"ps":0.878,"px":0.405,"sc":0.729,"dom":"luxembourg","cur":"EUR","sfdr":"Art.8","og":null,"ogb":1,"cm":-0.009,"rv2":null,"lo":null,"hi":null,"alt":0},{"n":190,"style":"Aggressive","ter":0.14,"sh":0.67,"xr":7.08,"aum":6.24,"r1":16.9,"r3":-6.88,"r5":-4.04,"vol":15.39,"mdd":-11.71,"fl":-46.78,"turn":53.7,"ten":8.31,"top":9.84,"cash":4.27,"st":null,"inc":2012,"drop":"aum","nv":1,"var":0,"pt":0.857,"ps":0.634,"px":0.952,"sc":0.815,"dom":"UK","cur":"EUR","sfdr":"N/A","og":null,"ogb":1,"cm":-0.345,"rv2":-0.577,"lo":-0.772,"hi":-0.447,"alt":0},{"n":195,"style":"Aggressive","ter":0.14,"sh":0.64,"xr":6.09,"aum":1315.69,"r1":30.77,"r3":6.39,"r5":16.72,"vol":18.72,"mdd":-22.77,"fl":-416.26,"turn":42.77,"ten":4.68,"top":5.21,"cash":3.13,"st":3,"inc":2020,"drop":"pass","nv":1,"var":16,"pt":0.857,"ps":0.585,"px":0.905,"sc":0.782,"dom":"Luxembourg","cur":"EUR","sfdr":"Article 6","og":-31.43,"ogb":0,"cm":0.734,"rv2":0.235,"lo":0.074,"hi":0.341,"alt":0},{"n":196,"style":"Aggressive","ter":0.43,"sh":0.59,"xr":0.75,"aum":841.2,"r1":29.27,"r3":20.6,"r5":9.02,"vol":6.57,"mdd":-27.76,"fl":278.13,"turn":79.25,"ten":9.21,"top":6.72,"cash":0.0,"st":3,"inc":2002,"drop":"fee","nv":1,"var":0,"pt":0.226,"ps":0.512,"px":0.5,"sc":0.413,"dom":"Luxembourg","cur":"EUR","sfdr":"N/A","og":63.85,"ogb":0,"cm":0.325,"rv2":2.831,"lo":2.374,"hi":3.135,"alt":0},{"n":208,"style":"Aggressive","ter":0.47,"sh":null,"xr":5.46,"aum":685.01,"r1":-12.02,"r3":7.91,"r5":4.26,"vol":13.35,"mdd":-7.82,"fl":588.23,"turn":156.8,"ten":8.71,"top":6.25,"cash":2.02,"st":4,"inc":2013,"drop":"fee","nv":1,"var":0,"pt":0.143,"ps":null,"px":0.857,"sc":0.5,"dom":"Ireland","cur":"USD","sfdr":"article 6","og":534.74,"ogb":0,"cm":0.545,"rv2":0.443,"lo":0.218,"hi":0.593,"alt":0},{"n":214,"style":"Blend","ter":0.19,"sh":0.92,"xr":10.26,"aum":1885.12,"r1":4.25,"r3":2.9,"r5":-2.19,"vol":10.8,"mdd":-16.01,"fl":-19.32,"turn":56.45,"ten":0.2,"top":8.7,"cash":8.46,"st":2,"inc":2022,"drop":"pass","nv":0,"var":16,"pt":0.762,"ps":0.902,"px":1.0,"sc":0.888,"dom":"Luxembourg","cur":"EUR","sfdr":"Article 6","og":-1.06,"ogb":0,"cm":-0.137,"rv2":0.083,"lo":-0.194,"hi":0.269,"alt":0},{"n":232,"style":"Growth","ter":0.35,"sh":1.02,"xr":-4.71,"aum":509.26,"r1":5.62,"r3":9.4,"r5":5.32,"vol":18.49,"mdd":-13.96,"fl":362.96,"turn":14.9,"ten":4.29,"top":11.05,"cash":10.49,"st":2,"inc":2017,"drop":"fee","nv":1,"var":0,"pt":0.381,"ps":0.976,"px":0.071,"sc":0.476,"dom":"Ireland","cur":"EUR","sfdr":"article 6","og":262.04,"ogb":0,"cm":0.381,"rv2":0.4,"lo":0.238,"hi":0.508,"alt":0},{"n":244,"style":"Value","ter":0.26,"sh":0.49,"xr":4.44,"aum":129.8,"r1":-24.89,"r3":2.29,"r5":10.28,"vol":16.03,"mdd":-26.02,"fl":null,"turn":85.8,"ten":0.2,"top":1.0,"cash":3.87,"st":4,"inc":1998,"drop":"sharpe","nv":1,"var":0,"pt":0.571,"ps":0.366,"px":0.81,"sc":0.582,"dom":"IE","cur":"EUR","sfdr":"Art 9","og":null,"ogb":0,"cm":0.395,"rv2":0.018,"lo":-0.169,"hi":0.143,"alt":0},{"n":298,"style":"Growth","ter":0.3,"sh":0.5,"xr":-0.02,"aum":114.42,"r1":3.15,"r3":8.34,"r5":20.13,"vol":16.29,"mdd":-20.12,"fl":-376.32,"turn":90.68,"ten":14.28,"top":1.18,"cash":5.07,"st":5,"inc":2010,"drop":"fee","nv":1,"var":0,"pt":0.476,"ps":0.39,"px":0.333,"sc":0.4,"dom":"luxembourg","cur":"USD","sfdr":"","og":-79.1,"ogb":0,"cm":1.0,"rv2":0.389,"lo":0.205,"hi":0.512,"alt":0},{"n":365,"style":"Value","ter":0.19,"sh":0.72,"xr":-1.2,"aum":4933.54,"r1":null,"r3":8.31,"r5":21.91,"vol":12.9,"mdd":-24.73,"fl":43.32,"turn":62.03,"ten":3.52,"top":10.13,"cash":4.16,"st":5,"inc":2022,"drop":"alpha","nv":0,"var":0,"pt":0.762,"ps":0.707,"px":0.238,"sc":0.569,"dom":"France","cur":"USD","sfdr":"Article 8","og":0.89,"ogb":0,"cm":0.886,"rv2":0.489,"lo":0.257,"hi":0.644,"alt":0},{"n":367,"style":"Aggressive","ter":1.35,"sh":0.62,"xr":-3.67,"aum":1658.44,"r1":12.54,"r3":7.61,"r5":21.91,"vol":17.48,"mdd":-11.21,"fl":-36.93,"turn":82.13,"ten":9.01,"top":8.7,"cash":9.22,"st":3,"inc":2016,"drop":"fee","nv":1,"var":0,"pt":0.0,"ps":0.561,"px":0.119,"sc":0.227,"dom":"IE","cur":"EUR","sfdr":"N/A","og":-2.45,"ogb":0,"cm":1.955,"rv2":0.321,"lo":0.149,"hi":0.435,"alt":0},{"n":383,"style":"Growth","ter":0.26,"sh":0.28,"xr":0.41,"aum":4716.71,"r1":22.99,"r3":4.29,"r5":2.51,"vol":23.86,"mdd":-13.64,"fl":-8.87,"turn":26.28,"ten":0.42,"top":8.52,"cash":3.19,"st":3,"inc":2010,"drop":"sharpe","nv":0,"var":0,"pt":0.571,"ps":0.244,"px":0.429,"sc":0.415,"dom":"US","cur":"JPY","sfdr":"Article 6","og":-0.23,"ogb":0,"cm":0.184,"rv2":0.096,"lo":-0.03,"hi":0.18,"alt":0},{"n":414,"style":"Value","ter":0.59,"sh":0.65,"xr":-3.88,"aum":406.82,"r1":1.6,"r3":9.83,"r5":21.93,"vol":12.72,"mdd":-18.86,"fl":331.85,"turn":34.39,"ten":0.2,"top":12.48,"cash":1.92,"st":3,"inc":2018,"drop":"fee","nv":1,"var":0,"pt":0.095,"ps":0.61,"px":0.095,"sc":0.267,"dom":"IE","cur":"JPY","sfdr":"Art 9","og":449.73,"ogb":0,"cm":1.163,"rv2":0.616,"lo":0.38,"hi":0.773,"alt":0},{"n":428,"style":"Value","ter":0.21,"sh":0.25,"xr":2.66,"aum":1965.69,"r1":23.55,"r3":14.4,"r5":5.24,"vol":6.82,"mdd":-8.81,"fl":-643.69,"turn":20.88,"ten":4.66,"top":7.38,"cash":4.53,"st":4,"inc":2006,"drop":"sharpe","nv":1,"var":0,"pt":0.714,"ps":0.195,"px":0.714,"sc":0.541,"dom":"Cayman","cur":"EUR","sfdr":"article 6","og":-30.48,"ogb":0,"cm":0.595,"rv2":1.818,"lo":1.378,"hi":2.111,"alt":1},{"n":432,"style":"Growth","ter":0.26,"sh":0.98,"xr":0.03,"aum":356.93,"r1":21.67,"r3":7.52,"r5":6.83,"vol":5.94,"mdd":-13.88,"fl":-51.82,"turn":29.63,"ten":5.07,"top":3.96,"cash":4.81,"st":5,"inc":null,"drop":"pass","nv":1,"var":3,"pt":0.571,"ps":0.951,"px":0.357,"sc":0.627,"dom":"Ireland","cur":"USD","sfdr":"Article 8","og":-15.42,"ogb":0,"cm":0.492,"rv2":0.929,"lo":0.424,"hi":1.266,"alt":1},{"n":468,"style":"Value","ter":0.33,"sh":0.39,"xr":2.51,"aum":140.63,"r1":12.22,"r3":-0.96,"r5":4.22,"vol":7.77,"mdd":-20.83,"fl":-152.71,"turn":13.13,"ten":8.13,"top":6.56,"cash":5.22,"st":null,"inc":2004,"drop":"fee","nv":0,"var":0,"pt":0.452,"ps":0.317,"px":0.69,"sc":0.487,"dom":"Ireland","cur":"EUR","sfdr":"Article 8","og":-58.42,"ogb":0,"cm":0.203,"rv2":-0.381,"lo":-0.767,"hi":-0.124,"alt":0},{"n":547,"style":"Value","ter":0.22,"sh":0.96,"xr":0.77,"aum":65.92,"r1":12.46,"r3":5.25,"r5":3.03,"vol":10.98,"mdd":-16.8,"fl":225.73,"turn":51.08,"ten":1.1,"top":9.74,"cash":1.4,"st":null,"inc":2003,"drop":"aum","nv":1,"var":2,"pt":0.69,"ps":0.927,"px":0.524,"sc":0.714,"dom":"IE","cur":"EUR","sfdr":"","og":null,"ogb":1,"cm":0.18,"rv2":0.296,"lo":0.023,"hi":0.478,"alt":0},{"n":585,"style":"Growth","ter":0.6,"sh":0.44,"xr":2.85,"aum":791.07,"r1":19.35,"r3":4.7,"r5":12.7,"vol":8.01,"mdd":-18.66,"fl":75.16,"turn":14.96,"ten":1.89,"top":9.19,"cash":4.54,"st":1,"inc":2020,"drop":"fee","nv":0,"var":0,"pt":0.071,"ps":0.341,"px":0.738,"sc":0.384,"dom":"UK","cur":"EUR","sfdr":"Article 9","og":12.53,"ogb":0,"cm":0.681,"rv2":0.337,"lo":-0.037,"hi":0.587,"alt":0},{"n":589,"style":"Blend","ter":0.45,"sh":0.71,"xr":3.71,"aum":184.76,"r1":2.08,"r3":4.93,"r5":9.39,"vol":16.91,"mdd":-23.72,"fl":-29.22,"turn":21.2,"ten":8.02,"top":11.24,"cash":5.37,"st":3,"inc":2007,"drop":"fee","nv":1,"var":0,"pt":0.19,"ps":0.671,"px":0.786,"sc":0.549,"dom":"France","cur":"EUR","sfdr":"article 6","og":-13.94,"ogb":0,"cm":0.396,"rv2":0.173,"lo":-0.004,"hi":0.292,"alt":0},{"n":591,"style":"Aggressive","ter":0.43,"sh":0.53,"xr":-0.77,"aum":3287.66,"r1":12.23,"r3":2.2,"r5":-2.94,"vol":18.12,"mdd":-2.0,"fl":-87.86,"turn":22.78,"ten":11.34,"top":5.62,"cash":4.64,"st":2,"inc":2017,"drop":"fee","nv":1,"var":0,"pt":0.226,"ps":0.439,"px":0.286,"sc":0.317,"dom":"Cayman","cur":"JPY","sfdr":"Art.8","og":-2.92,"ogb":0,"cm":-1.47,"rv2":0.011,"lo":-0.155,"hi":0.121,"alt":0},{"n":609,"style":"Value","ter":0.46,"sh":0.56,"xr":1.54,"aum":800.15,"r1":null,"r3":-0.69,"r5":11.54,"vol":10.67,"mdd":-5.68,"fl":null,"turn":103.84,"ten":5.13,"top":4.54,"cash":1.68,"st":5,"inc":2004,"drop":"fee","nv":0,"var":0,"pt":0.167,"ps":0.463,"px":0.619,"sc":0.416,"dom":"UK","cur":"GBP","sfdr":"Article 8","og":null,"ogb":0,"cm":2.032,"rv2":-0.252,"lo":-0.533,"hi":-0.065,"alt":0},{"n":619,"style":"Growth","ter":0.25,"sh":-0.57,"xr":0.58,"aum":3002.0,"r1":-9.37,"r3":-7.7,"r5":8.85,"vol":8.14,"mdd":-21.51,"fl":228.12,"turn":9.48,"ten":3.24,"top":9.84,"cash":1.75,"st":3,"inc":2013,"drop":"sharpe","nv":1,"var":0,"pt":0.643,"ps":0.024,"px":0.452,"sc":0.373,"dom":"Luxembourg","cur":"USD","sfdr":"article 6","og":7.45,"ogb":0,"cm":0.411,"rv2":-1.192,"lo":-1.56,"hi":-0.946,"alt":0},{"n":638,"style":"Aggressive","ter":0.19,"sh":0.71,"xr":-0.59,"aum":null,"r1":null,"r3":null,"r5":3.04,"vol":26.18,"mdd":-12.21,"fl":34.79,"turn":53.75,"ten":8.81,"top":1.0,"cash":3.61,"st":null,"inc":1998,"drop":"alpha","nv":1,"var":0,"pt":0.762,"ps":0.671,"px":0.31,"sc":0.581,"dom":"luxembourg","cur":"USD","sfdr":"","og":null,"ogb":0,"cm":0.249,"rv2":null,"lo":null,"hi":null,"alt":0},{"n":642,"style":"Growth","ter":0.26,"sh":0.51,"xr":6.22,"aum":141.0,"r1":-13.43,"r3":5.94,"r5":9.71,"vol":20.37,"mdd":-9.98,"fl":-186.09,"turn":56.05,"ten":8.41,"top":6.77,"cash":2.66,"st":2,"inc":2005,"drop":"sharpe","nv":0,"var":0,"pt":0.571,"ps":0.415,"px":0.929,"sc":0.638,"dom":"France","cur":"JPY","sfdr":"Article 8","og":-49.25,"ogb":0,"cm":0.973,"rv2":0.193,"lo":0.046,"hi":0.292,"alt":0},{"n":646,"style":"Value","ter":0.69,"sh":0.61,"xr":1.35,"aum":341.57,"r1":-1.4,"r3":9.41,"r5":10.67,"vol":14.45,"mdd":-14.63,"fl":null,"turn":94.18,"ten":4.84,"top":8.0,"cash":0.08,"st":3,"inc":1999,"drop":"fee","nv":0,"var":0,"pt":0.048,"ps":0.537,"px":0.595,"sc":0.393,"dom":"US","cur":"USD","sfdr":"Article 8","og":null,"ogb":0,"cm":0.729,"rv2":0.513,"lo":0.305,"hi":0.651,"alt":0},{"n":648,"style":"Value","ter":0.36,"sh":-0.29,"xr":-8.35,"aum":334.39,"r1":26.98,"r3":-2.95,"r5":11.87,"vol":17.28,"mdd":-15.05,"fl":-4.25,"turn":11.98,"ten":8.23,"top":10.27,"cash":2.89,"st":1,"inc":2018,"drop":"fee","nv":0,"var":0,"pt":0.321,"ps":0.073,"px":0.024,"sc":0.139,"dom":"UK","cur":"GBP","sfdr":"","og":-1.59,"ogb":0,"cm":0.789,"rv2":-0.286,"lo":-0.46,"hi":-0.171,"alt":0},{"n":667,"style":"Income","ter":0.17,"sh":0.88,"xr":1.99,"aum":1640.37,"r1":4.75,"r3":11.93,"r5":-6.98,"vol":20.45,"mdd":-2.8,"fl":-420.0,"turn":11.71,"ten":10.89,"top":6.19,"cash":7.01,"st":2,"inc":2015,"drop":"pass","nv":0,"var":12,"pt":0.81,"ps":0.854,"px":0.643,"sc":0.769,"dom":"US","cur":"EUR","sfdr":"N/A","og":-21.35,"ogb":0,"cm":-2.493,"rv2":0.486,"lo":0.339,"hi":0.583,"alt":1},{"n":700,"style":"Value","ter":0.07,"sh":-0.04,"xr":1.12,"aum":593.13,"r1":0.51,"r3":9.15,"r5":2.56,"vol":12.36,"mdd":-23.71,"fl":341.85,"turn":70.22,"ten":6.14,"top":4.82,"cash":1.81,"st":3,"inc":2002,"drop":"sharpe","nv":1,"var":0,"pt":0.964,"ps":0.122,"px":0.548,"sc":0.545,"dom":"Ireland","cur":"USD","sfdr":"Article 8","og":136.74,"ogb":0,"cm":0.108,"rv2":0.578,"lo":0.336,"hi":0.74,"alt":1},{"n":719,"style":"Growth","ter":0.72,"sh":0.57,"xr":5.98,"aum":null,"r1":9.0,"r3":-1.47,"r5":10.62,"vol":22.68,"mdd":-19.65,"fl":500.73,"turn":30.47,"ten":5.27,"top":5.51,"cash":0.15,"st":2,"inc":2004,"drop":"fee","nv":0,"var":0,"pt":0.024,"ps":0.488,"px":0.881,"sc":0.464,"dom":"UK","cur":"GBP","sfdr":"Article 8","og":null,"ogb":0,"cm":0.54,"rv2":-0.153,"lo":-0.285,"hi":-0.065,"alt":0},{"n":732,"style":"Aggressive","ter":0.35,"sh":-0.1,"xr":8.4,"aum":317.49,"r1":9.51,"r3":-6.14,"r5":6.87,"vol":12.89,"mdd":-11.46,"fl":380.19,"turn":32.45,"ten":5.32,"top":5.37,"cash":2.11,"st":null,"inc":2015,"drop":"fee","nv":0,"var":0,"pt":0.381,"ps":0.098,"px":0.976,"sc":0.485,"dom":"US","cur":"EUR","sfdr":"article 6","og":null,"ogb":1,"cm":0.599,"rv2":-0.631,"lo":-0.864,"hi":-0.476,"alt":0},{"n":749,"style":"Aggressive","ter":0.4,"sh":0.85,"xr":0.21,"aum":727.21,"r1":-1.1,"r3":1.43,"r5":6.12,"vol":13.83,"mdd":-19.13,"fl":-163.59,"turn":200.97,"ten":9.73,"top":7.55,"cash":3.18,"st":3,"inc":2020,"drop":"fee","nv":1,"var":0,"pt":0.286,"ps":0.829,"px":0.381,"sc":0.499,"dom":"IE","cur":"USD","sfdr":"Art 9","og":-18.16,"ogb":0,"cm":0.32,"rv2":-0.041,"lo":-0.258,"hi":0.103,"alt":0},{"n":754,"style":"Aggressive","ter":0.24,"sh":1.19,"xr":1.21,"aum":153.42,"r1":-10.94,"r3":null,"r5":-1.03,"vol":15.2,"mdd":-20.71,"fl":268.67,"turn":16.75,"ten":9.39,"top":3.31,"cash":2.69,"st":1,"inc":2017,"drop":"pass","nv":1,"var":6,"pt":0.667,"ps":1.0,"px":0.571,"sc":0.746,"dom":"Ireland","cur":"USD","sfdr":"Article 8","og":null,"ogb":1,"cm":-0.05,"rv2":null,"lo":null,"hi":null,"alt":0},{"n":757,"style":"Value","ter":0.14,"sh":0.18,"xr":-0.87,"aum":506.86,"r1":6.61,"r3":2.74,"r5":11.21,"vol":25.41,"mdd":-34.4,"fl":-199.5,"turn":87.18,"ten":10.48,"top":9.19,"cash":1.02,"st":4,"inc":2004,"drop":"sharpe","nv":1,"var":0,"pt":0.857,"ps":0.171,"px":0.262,"sc":0.43,"dom":"Cayman","cur":"EUR","sfdr":"Art.8","og":-30.11,"ogb":0,"cm":0.326,"rv2":0.029,"lo":-0.089,"hi":0.108,"alt":0}],"AL":["Fixed Income","fixed-income","FI","Equity","equity","Mixed","Money Market","Alternatives"],"CL":["Fixed Income","Equity","Mixed","Money Market","Alternatives"],"RG":["US","Europe","APAC","EM","Global"],"grid":[[6,5,4,3],[5,4,3,3],[4,4,3,3],[2,2,2,2]],"gridIds":[[[195,214,432,547,667,754],[195,214,432,667,754],[195,214,432,667],[195,214,667]],[[195,214,547,667,754],[195,214,667,754],[195,214,667],[195,214,667]],[[195,214,667,754],[195,214,667,754],[195,214,667],[195,214,667]],[[195,214],[195,214],[195,214],[195,214]]],"A":[0,0.5,1,2],"U":[50,100,250,500],"board":[{"name":"Turnover","p":0.18,"q":[28.6,54.8,78.6],"sv":{"195":47.6,"214":64.3,"432":35.7,"667":4.8,"754":19.0}},{"name":"Largest holding","p":0.045,"q":[33.3,54.8,78.6],"sv":{"195":19.0,"214":60.7,"432":11.9,"667":31.0,"754":9.5}},{"name":"Organic growth","p":0.237,"q":[29.0,58.1,79.0],"sv":{"195":16.1,"214":54.8,"432":38.7,"667":29.0,"754":null}},{"name":"Return 1Y","p":0.9,"q":[26.3,52.6,76.3],"sv":{"195":94.7,"214":31.6,"432":73.7,"667":36.8,"754":10.5}},{"name":"Return 3Y","p":0.528,"q":[24.4,48.8,75.6],"sv":{"195":55.0,"214":37.5,"432":60.0,"667":90.0,"754":null}},{"name":"Return 5Y","p":0.14,"q":[31.0,54.8,76.2],"sv":{"195":90.5,"214":11.9,"432":45.2,"667":2.4,"754":14.3}},{"name":"Volatility 3Y","p":0.919,"q":[26.9,50.0,73.7],"sv":{"195":84.6,"214":28.2,"432":5.1,"667":89.7,"754":56.4}},{"name":"Max drawdown 5Y","p":0.969,"q":[26.2,50.0,76.2],"sv":{"195":19.0,"214":52.4,"432":64.3,"667":95.2,"754":28.6}},{"name":"Return \u00f7 drawdown","p":0.123,"q":[31.0,52.4,76.2],"sv":{"195":78.6,"214":9.5,"432":54.8,"667":2.4,"754":14.3}},{"name":"Morningstar","p":0.233,"q":[44.3,44.3,74.3],"sv":{"195":44.3,"214":20.0,"432":95.7,"667":20.0,"754":5.7}},{"name":"Manager tenure","p":0.756,"q":[26.2,52.4,73.8],"sv":{"195":42.9,"214":7.1,"432":47.6,"667":92.9,"754":85.7}}],"chk":{"195":[false,true,true,true,false,true,false],"214":[false,false,true,false,true,false,true],"432":[true,true,true,null,true,true,false],"667":[false,false,false,true,false,true,true],"754":[null,false,true,true,false,true,false]},"meta":{"mc":0.4211,"m2":0.296,"r1":9.52,"r3":6.035,"r5":8.07}}</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const D = JSON.parse($('#data').textContent);
+const MT = 0.295, MS = 0.59, TAU = Math.PI * 2, GA = Math.PI * (3 - Math.sqrt(5)), MINUS = '−';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fid = n => 'FND' + String(n).padStart(4, '0');
+const fx = (v, k) => (Math.abs(v) + 1e-9).toFixed(k);
+const sgn = (v, k = 2) => (v > 0 ? '+' : v < 0 ? MINUS : '') + fx(v, k);
+const money = v => '$' + Math.round(v).toLocaleString('en-US') + 'M';
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const med = a => { a = a.filter(v => v != null).sort((x, y) => x - y); const n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; };
+const sdev = a => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+
+/* ---------- data ---------- */
+const PB = new Map(D.peers.map(p => [p.n, p]));
+const dots = D.uni.map(u => ({ n: u[0], ra: u[1], ca: u[2], rg: u[3], p: PB.get(u[0]) || null, x: 0, y: 0, r: 0, fc: [0, 0, 0], fa: 0, sc: [0, 0, 0], sa: 0, sw: 0, g0: null, g0s: 0, g1: null, g1s: 0, ge: 1, tw0: 0, tw1: 0, z: 0, to: null, fr: null, tg: null, dl: 0, h: 0, px: null, py: null, vx: 0, vy: 0 }));
+dots.forEach(d => { d.h = ((d.n * 2654435761) >>> 0) % 997 / 997; });
+const PE = dots.filter(d => d.p);
+const OT = dots.filter(d => !d.p).sort((a, b) => a.ca - b.ca || a.n - b.n);
+const isSv = d => !!d.p && d.p.drop === 'pass';
+const SV = PE.filter(isSv).sort((a, b) => b.p.sc - a.p.sc);
+const NS = PE.filter(d => !isSv(d)).sort((a, b) => a.n - b.n);
+const inBox = p => p.ter < MT && p.sh != null && p.sh > MS;
+const S = { ter: sdev(PE.map(d => d.p.ter)), sh: sdev(PE.filter(d => d.p.sh != null).map(d => d.p.sh)), xr: sdev(PE.map(d => d.p.xr)), aum: sdev(PE.filter(d => d.p.aum != null).map(d => Math.log10(d.p.aum))) };
+const ORDER = (() => {
+  const o = [], ns = NS.slice(); let k = 0;
+  for (let i = 0; i < 42; i++) o.push([10, 11, 21, 22, 33].includes(i) ? SV[k++] : ns.shift());
+  const rk = { 1: 0, 2: 1, 4: 2, 3: 3, 0: 4 };
+  return o.concat(OT.slice().sort((a, b) => rk[a.ca] - rk[b.ca] || a.n - b.n));
+})();
+
+/* ---------- particles ---------- */
+const C = { cyan: [120, 228, 255], gold: [255, 206, 64], steel: [78, 94, 128], dust: [50, 64, 94], ring: [92, 108, 144], faint: [56, 68, 96], pale: [255, 238, 190] };
+function sprite(rgb) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(${rgb},.65)`); gr.addColorStop(.3, `rgba(${rgb},.22)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c;
+}
+const SPR = { cyan: sprite(C.cyan.join(',')), gold: sprite(C.gold.join(',')) };
+function sty(s) {
+  const z = { fc: C.dust, fa: 0, sc: C.dust, sa: 0, sw: 0, gk: null, gs: 0, tw: 0, z: 0 };
+  if (s === 'ink') return { ...z, fc: C.cyan, fa: 1, gk: 'cyan', gs: .85, z: 2 };
+  if (s === 'muted') return { ...z, fc: C.steel, fa: 1, z: 1 };
+  if (s === 'dust') return { ...z, fc: C.dust, fa: 1, tw: 1, z: 0 };
+  if (s === 'gone') return { ...z, fc: C.steel, sc: C.ring, sa: 1, sw: 1.4, z: 1 };
+  if (s === 'faint') return { ...z, fc: C.faint, sc: C.faint, sa: .9, sw: 1.1, z: 1 };
+  if (s === 'hl') return { ...z, fc: C.gold, fa: 1, sc: C.pale, sa: .9, sw: 1.2, gk: 'gold', gs: 1, z: 3 };
+  return z;
+}
+const put = (d, x, y, r, s) => { d.to = { x, y, r, s }; };
+
+const stage = $('#stage'), cv = $('#cv'), cx = cv.getContext('2d'), ov = $('#ov'), bgv = $('#bgv'), tip = $('#tip');
+let W = 0, H = 0, DPR = 1, anim = null, beam = null, BG = '', drawList = dots, spin = { on: false, a: 0, cx: 0, cy: 0 }, lastT = 0;
+const B = t => { BG += t; return ''; };
+function size() { const b = stage.getBoundingClientRect(); W = Math.max(1, b.width); H = Math.max(1, b.height); DPR = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); for (const s of [ov, bgv]) s.setAttribute('viewBox', `0 0 ${W} ${H}`); }
+const rgb = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const mix = (a, b, e) => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
+function bake() {
+  if (spin.on && spin.a) for (const d of dots) { d.x = d.vx; d.y = d.vy; }
+  spin.a = 0;
+}
+function commit(o = {}) {
+  bake();
+  const dur = RM ? 0 : (o.dur ?? 1050), spread = RM ? 0 : (o.spread ?? 620);
+  let frac;
+  if (o.frac) frac = o.frac;
+  else { const key = o.order || (d => d.to.x + d.h * 60); const arr = dots.slice().sort((a, b) => key(a) - key(b)); arr.forEach((d, i) => { d.rk = i / arr.length; }); frac = d => d.rk; }
+  for (const d of dots) {
+    d.fr = { x: d.x, y: d.y, r: d.r, fc: d.fc, fa: d.fa, sc: d.sc, sa: d.sa, sw: d.sw, tw: d.ge >= 1 ? d.tw1 : d.tw0 };
+    if (d.ge < 1) { d.g0 = d.ge > .5 ? d.g1 : d.g0; d.g0s = d.ge > .5 ? d.g1s : d.g0s; }
+    else { d.g0 = d.g1; d.g0s = d.g1s; }
+    const v = sty(d.to.s);
+    d.tg = { x: d.to.x, y: d.to.y, r: d.to.r, ...v };
+    d.g1 = v.gk; d.g1s = v.gs; d.tw0 = d.fr.tw; d.tw1 = v.tw; d.ge = 0;
+    d.z = v.z; d.dl = spread * clamp(frac(d), 0, 1);
+    const len = Math.hypot(d.tg.x - d.x, d.tg.y - d.y);
+    d.bend = len > 30 && !o.straight ? (d.h - 0.5) * 0.4 : 0;
+  }
+  drawList = dots.slice().sort((a, b) => a.z - b.z);
+  anim = { t0: performance.now(), dur, spread };
+  beam = o.beam && !RM ? o.beam : null;
+}
+function step(now) {
+  if (!anim) return false;
+  let live = false;
+  for (const d of dots) {
+    const f = d.fr, t = d.tg; if (!t) continue;
+    let e = anim.dur ? (now - anim.t0 - d.dl) / anim.dur : 1;
+    if (e < 1) live = true;
+    e = ease(clamp(e, 0, 1));
+    const dx = t.x - f.x, dy = t.y - f.y, b = Math.sin(Math.PI * e) * d.bend;
+    d.x = f.x + dx * e - dy * b; d.y = f.y + dy * e + dx * b; d.r = f.r + (t.r - f.r) * e;
+    d.fc = mix(f.fc, t.fc, e); d.fa = f.fa + (t.fa - f.fa) * e; d.sc = mix(f.sc, t.sc, e); d.sa = f.sa + (t.sa - f.sa) * e; d.sw = f.sw + (t.sw - f.sw) * e; d.ge = e;
+  }
+  if (!live) { anim = null; beam = null; for (const d of dots) d.ge = 1; }
+  return live;
+}
+function frame(now) {
+  const live = step(now), t = now / 1000, dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
+  if (!anim && spin.on && !RM) spin.a += dt * 0.03;
+  draw(t, live, now);
+  requestAnimationFrame(frame);
+}
+function draw(t, live, now) {
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, W, H);
+  const cs = Math.cos(spin.a), sn = Math.sin(spin.a), rot = spin.on && spin.a;
+  for (const d of drawList) {
+    let x = d.x, y = d.y;
+    if (rot) { const dx = x - spin.cx, dy = y - spin.cy; x = spin.cx + dx * cs - dy * sn; y = spin.cy + dx * sn + dy * cs; }
+    d.vx = x; d.vy = y;
+  }
+  /* beam */
+  if (beam && anim) {
+    const p = clamp((now - anim.t0) / Math.max(1, anim.spread), 0, 1.05), pos = beam.a + (beam.b - beam.a) * p, fade = p > 1 ? 1 - (p - 1) / 0.05 : 1;
+    cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.9 * fade;
+    const g = beam.axis === 'x' ? cx.createLinearGradient(pos - 26, 0, pos + 4, 0) : cx.createLinearGradient(0, pos - 26, 0, pos + 4);
+    g.addColorStop(0, 'rgba(77,225,255,0)'); g.addColorStop(.85, 'rgba(77,225,255,.18)'); g.addColorStop(1, 'rgba(160,240,255,.9)');
+    cx.fillStyle = g;
+    if (beam.axis === 'x') cx.fillRect(pos - 26, beam.lo, 30, beam.hi - beam.lo); else cx.fillRect(beam.lo, pos - 26, beam.hi - beam.lo, 30);
+    cx.restore();
+  }
+  /* streaks */
+  if (live && !RM) {
+    cx.lineCap = 'round';
+    for (const d of drawList) {
+      if (d.px != null) { const vx = d.vx - d.px, vy = d.vy - d.py, sp = Math.hypot(vx, vy); if (sp > 2.5 && d.fa > 0.05) { cx.globalAlpha = Math.min(0.45, sp / 50) * d.fa; cx.strokeStyle = rgb(d.fc); cx.lineWidth = Math.max(1, d.r * 0.9); cx.beginPath(); cx.moveTo(d.vx - vx * 3.5, d.vy - vy * 3.5); cx.lineTo(d.vx, d.vy); cx.stroke(); } }
+    }
+  }
+  for (const d of drawList) { d.px = d.vx; d.py = d.vy; }
+  /* halos */
+  cx.globalCompositeOperation = 'lighter';
+  for (const d of drawList) {
+    const a0 = d.g0 ? d.g0s * (1 - d.ge) : 0, a1 = d.g1 ? d.g1s * d.ge : 0; if (a0 + a1 < 0.02 || d.r < 0.5) continue;
+    const pulse = d.g1 === 'gold' && !RM ? 1 + 0.16 * Math.sin(t * 2.2 + d.h * 6) : 1, hs = d.r * 4.6 * pulse;
+    if (a0 > 0.01) { cx.globalAlpha = a0; cx.drawImage(SPR[d.g0], d.vx - hs, d.vy - hs, hs * 2, hs * 2); }
+    if (a1 > 0.01) { cx.globalAlpha = a1; cx.drawImage(SPR[d.g1], d.vx - hs, d.vy - hs, hs * 2, hs * 2); }
+  }
+  cx.globalCompositeOperation = 'source-over';
+  /* cores */
+  for (const d of drawList) {
+    if (d.r < 0.3) continue;
+    const tw = (d.tw0 * (1 - d.ge) + d.tw1 * d.ge) > 0.5 && !RM ? 0.55 + 0.45 * Math.sin(t * 1.3 + d.h * 40) : 1;
+    if (d.fa > 0.01) { cx.globalAlpha = d.fa * tw; cx.fillStyle = rgb(d.fc); cx.beginPath(); cx.arc(d.vx, d.vy, d.r, 0, TAU); cx.fill(); }
+    if (d.sa > 0.01 && d.sw > 0) { cx.globalAlpha = d.sa; cx.strokeStyle = rgb(d.sc); cx.lineWidth = d.sw; cx.beginPath(); cx.arc(d.vx, d.vy, Math.max(0.6, d.r - d.sw / 2), 0, TAU); cx.stroke(); }
+  }
+  cx.globalAlpha = 1;
+}
+function snap() {
+  bake();
+  for (const d of dots) { const v = sty(d.to.s); Object.assign(d, { x: d.to.x, y: d.to.y, r: d.to.r, fc: v.fc, fa: v.fa, sc: v.sc, sa: v.sa, sw: v.sw, z: v.z, g0: v.gk, g0s: v.gs, g1: v.gk, g1s: v.gs, ge: 1, tw0: v.tw, tw1: v.tw, px: null }); d.tg = null; }
+  anim = null; beam = null; drawList = dots.slice().sort((a, b) => a.z - b.z);
+}
+
+/* ---------- layout helpers ---------- */
+let BEAM = null, SPIN = null;
+function geo(extraR = 0) { const nar = W < 700; return { W, H, nar, m: { l: nar ? 46 : 92, r: (nar ? 16 : 56) + extraR, t: nar ? 128 : 104 } }; }
+const pr = L => clamp(Math.min(L.W, L.H) / 84, 4.5, 8);
+function park(L, list, label) {
+  const s = L.nar ? 3.6 : 4.4, r = L.nar ? 1.1 : 1.4, x0 = L.m.l, w = L.W - L.m.l - L.m.r;
+  const cols = Math.max(1, Math.floor(w / s)), rows = Math.ceil(list.length / cols), y0 = L.H - 14 - (rows - 1) * s;
+  list.forEach((d, i) => put(d, x0 + (i % cols) * s + s / 2, y0 + Math.floor(i / cols) * s, r, 'dust'));
+  return { top: y0 - 26, svg: `<text class="t" x="${x0}" y="${y0 - 9}">${esc(label)}</text>` };
+}
+function parkRow(L, list, y, label, r) {
+  const sp = r * 2 + 3; list.forEach((d, i) => put(d, L.m.l + r + i * sp, y, r, 'muted'));
+  return L.nar ? `<text class="t" x="${L.m.l}" y="${y - 10}">${esc(label)}</text>` : `<text class="t" x="${L.m.l + list.length * sp + 10}" y="${y + 4}">${esc(label)}</text>`;
+}
+function cluster(list, x0, y0, c, r, st) { list.forEach((d, i) => { const rr = c * Math.sqrt(i + 0.5), th = i * GA; put(d, x0 + rr * Math.cos(th), y0 + rr * Math.sin(th), r, st(d)); }); }
+function frameHud(P, k = 14) { const { x0, x1, y0, y1 } = P; return `<path class="br" d="M${x0} ${y0 + k}V${y0}H${x0 + k}M${x1 - k} ${y0}H${x1}V${y0 + k}M${x1} ${y1 - k}V${y1}H${x1 - k}M${x0 + k} ${y1}H${x0}V${y1 - k}"/>`; }
+function axX(P, X, ticks, fmt, title, nar) {
+  let s = '';
+  ticks.forEach((t, i) => { const x = X(t); B(`<line class="gd" x1="${x}" x2="${x}" y1="${P.y0}" y2="${P.y1}"/>`); if (!nar || i % 2 === 0) s += `<line class="bs" x1="${x}" x2="${x}" y1="${P.y1}" y2="${P.y1 + 5}"/><text class="t" x="${x}" y="${P.y1 + 21}" text-anchor="middle">${esc(fmt(t))}</text>`; });
+  return s + `<line class="bs" x1="${P.x0}" x2="${P.x1}" y1="${P.y1}" y2="${P.y1}"/><text class="at" x="${P.x1}" y="${P.y1 + 40}" text-anchor="end">${esc(title)}</text>`;
+}
+function axY(P, Y, ticks, fmt, title) {
+  let s = '';
+  ticks.forEach(t => { const y = Y(t); B(`<line class="gd" x1="${P.x0}" x2="${P.x1}" y1="${y}" y2="${y}"/>`); s += `<text class="t" x="${P.x0 - 10}" y="${y + 4}" text-anchor="end">${esc(fmt(t))}</text>`; });
+  return s + `<text class="at" x="${P.x0 - 10}" y="${P.y0 - 14}">${esc(title)}</text>`;
+}
+function swarm(items, cy, gap) {
+  const placed = []; items.sort((a, b) => a.x - b.x);
+  for (const it of items) {
+    let y = cy;
+    for (let k = 0; k < 600; k++) {
+      const yy = cy + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 1.5; let ok = true;
+      for (const q of placed) { const md = q.r + it.r + gap, dx = q.x - it.x; if (Math.abs(dx) < md) { const dy = q.y - yy; if (dx * dx + dy * dy < md * md) { ok = false; break; } } }
+      if (ok) { y = yy; break; }
+    }
+    it.y = y; placed.push(it);
+  }
+  return items;
+}
+function lrow(items, y, gap, xa, xb, cls = 'idg') {
+  items = items.slice().sort((a, b) => a.x - b.x);
+  if (items.length > 1 && items.length * gap > xb - xa) return lrow(items.filter((_, i) => i % 2 === 0), y, gap, xa, xb, cls) + lrow(items.filter((_, i) => i % 2), y - 40, gap, xa, xb, cls);
+  const p = items.map(i => i.x), n = p.length; if (!n) return '';
+  for (let i = 1; i < n; i++) p[i] = Math.max(p[i], p[i - 1] + gap);
+  p[n - 1] = Math.min(p[n - 1], xb - gap / 2);
+  for (let i = n - 2; i >= 0; i--) p[i] = Math.min(p[i], p[i + 1] - gap);
+  p[0] = Math.max(p[0], xa + gap / 2);
+  for (let i = 1; i < n; i++) p[i] = Math.max(p[i], p[i - 1] + gap);
+  return items.map((it, i) => {
+    const bot = y + (it.t2 ? 22 : 6);
+    return `<line class="ld" x1="${it.x}" y1="${it.y - it.r - 4}" x2="${p[i]}" y2="${bot}"/><text class="${it.cls || cls}" x="${p[i]}" y="${y}" text-anchor="middle">${esc(it.t1)}</text>` + (it.t2 ? `<text class="t" x="${p[i]}" y="${y + 16}" text-anchor="middle">${esc(it.t2)}</text>` : '');
+  }).join('');
+}
+const DEFS = '<defs><linearGradient id="zg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4de1ff" stop-opacity=".16"/><stop offset="1" stop-color="#4de1ff" stop-opacity=".03"/></linearGradient><filter id="gl" filterUnits="userSpaceOnUse" x="-100" y="-100" width="6000" height="4000"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+const zone = (x, y, w, h) => B(`<rect class="zone" x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}"/><rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" fill="none" stroke="rgba(77,225,255,.35)" stroke-width="1"/>`);
+
+/* ---------- scenes ---------- */
+function field(L, ans) {
+  const top = L.m.t - 10, R = Math.min(L.W * (L.nar ? 0.44 : 0.36), (L.H - top - 20) * 0.5), c0x = L.W / 2, c0y = top + (L.H - top) / 2, c = R / Math.sqrt(780), r = Math.max(1.3, c * 0.42);
+  ORDER.forEach((d, i) => {
+    const rr = c * Math.sqrt(i + 0.5), th = i * GA, x = c0x + rr * Math.cos(th), y = c0y + rr * Math.sin(th);
+    if (ans) put(d, x, y, SHORT.has(d.n) ? Math.max(6, r * 3) : isSv(d) ? Math.max(4, r * 1.9) : d.p ? r * 1.1 : r, SHORT.has(d.n) ? 'hl' : isSv(d) ? 'gone' : d.p ? 'ink' : 'dust');
+    else put(d, x, y, d.ca === 1 ? r * 1.05 : r, d.ca === 1 ? 'ink' : 'dust');
+  });
+  SPIN = ans ? null : { cx: c0x, cy: c0y };
+  const room = L.W - (c0x + R);
+  if (!ans) {
+    if (room < 180) return '';
+    const lab = (rad, ang, t1, t2) => { const ax = c0x + rad * Math.cos(ang), ay = c0y + rad * Math.sin(ang), tx = c0x + R + 40; return `<line class="ld" x1="${ax}" y1="${ay}" x2="${tx - 8}" y2="${ay}"/><circle cx="${ax}" cy="${ay}" r="2.5" fill="#4de1ff"/><text class="id" x="${tx}" y="${ay - 2}">${esc(t1)}</text><text class="t" x="${tx}" y="${ay + 16}">${esc(t2)}</text>`; };
+    return lab(c * Math.sqrt(173) * 0.92, -0.32, '173', 'equity funds') + lab(R * 0.96, 0.42, '607', 'other funds');
+  }
+  const items = SV.map(d => ({ d, x: d.to.x, y: d.to.y }));
+  if (room >= 290) {
+    const tx = c0x + R + 44, ys = items.slice().sort((a, b) => a.y - b.y), gap = 46, y0 = c0y - (ys.length - 1) * gap / 2;
+    return ys.map((it, i) => { const ly = y0 + i * gap, sh = SHORT.has(it.d.n); return `<path class="ld" d="M${it.x} ${it.y}L${tx - 30} ${ly}H${tx - 8}"/><text class="${sh ? 'idg' : 'id'}" x="${tx}" y="${ly + 4}">${fid(it.d.n)}</text><text class="${sh ? 't' : 'warn'}" x="${tx + 82}" y="${ly + 4}">${TAG[it.d.n]}</text>`; }).join('');
+  }
+  return lrow(items.map(it => ({ x: it.x, y: it.y, r: it.d.to.r, t1: fid(it.d.n) })), c0y - R - 14, 70, 8, L.W - 8);
+}
+const RAWO = [2, 1, 0, 5, 3, 4, 6, 7];
+const SHORT = new Set([432, 195]), TAG = { 432: 'shortlist: cleanest record', 195: 'shortlist: best return', 214: 'verify data', 667: 'verify data', 754: 'verify data' };
+function rawGeo(L) {
+  const x0 = L.m.l - (L.nar ? 30 : 40), x1 = L.W - L.m.r + (L.nar ? 0 : 20), y0 = L.m.t + 10, y1 = L.H - 10, w = x1 - x0, h = y1 - y0, lab = 74; let best = null;
+  for (const cols of [8, 4]) {
+    const rows = 8 / cols, cw = w / cols, ch = h / rows;
+    const c = Math.min(cw * 0.42 / Math.sqrt(121), (ch - lab) * 0.46 / Math.sqrt(121), cw * 0.72 / Math.sqrt(317), (ch - lab) * 0.5 / Math.sqrt(317));
+    if (!best || c > best.c) best = { cols, cw, ch, c, lab };
+  }
+  best.pos = {}; RAWO.forEach((ra, i) => { const col = i % best.cols, row = Math.floor(i / best.cols); best.pos[ra] = { x: x0 + best.cw * (col + 0.5), y: y0 + best.ch * row + (best.ch - lab) / 2 }; });
+  return best;
+}
+function cleaning(L, st) {
+  const G = rawGeo(L), c = G.c, r = Math.max(1.3, c * 0.42), R121 = c * Math.sqrt(121);
+  const stl = d => d.ca === 1 ? 'ink' : d.ca === 0 ? 'muted' : 'dust';
+  let s = '';
+  if (st === 0) {
+    for (let ra = 0; ra < 8; ra++) {
+      const list = dots.filter(d => d.ra === ra), p = G.pos[ra], off = L.nar && RAWO.indexOf(ra) % 2 ? 17 : 0, cls = ra === 3 || ra === 4 ? 'id' : 't';
+      s += L.nar ? `<text class="${cls}" x="${p.x}" y="${p.y + R121 + 20 + off}" text-anchor="middle">"${esc(D.AL[ra])}" ${list.length}</text>` : `<text class="${cls}" x="${p.x}" y="${p.y + R121 + 24}" text-anchor="middle">"${esc(D.AL[ra])}"</text><text class="t" x="${p.x}" y="${p.y + R121 + 42}" text-anchor="middle">${list.length}</text>`;
+      cluster(list, p.x, p.y, c, r, stl);
+    }
+    const br = ras => { const xs = ras.map(a => G.pos[a].x), y = G.pos[ras[0]].y + R121 + (L.nar ? 50 : 56), a = Math.min(...xs) - 20, b = Math.max(...xs) + 20; return `<path d="M${a} ${y - 6}V${y}H${b}V${y - 6}" class="br"/><text class="t" x="${(a + b) / 2}" y="${y + 18}" text-anchor="middle">= 1 class</text>`; };
+    s += br([2, 1, 0]) + br([3, 4]);
+  } else {
+    const groups = [[0, [0, 1, 2]], [1, [3, 4]], [2, [5]], [3, [6]], [4, [7]]];
+    for (const [ca, ras] of groups) {
+      const list = dots.filter(d => d.ca === ca).sort((a, b) => a.n - b.n);
+      const x = ras.reduce((t, a) => t + G.pos[a].x, 0) / ras.length, y = G.pos[ras[0]].y, yb = y + Math.max(c * Math.sqrt(list.length), R121), off = L.nar && ca === 3 ? 17 : 0, cls = ca === 1 ? 'id' : 't';
+      cluster(list, x, y, c, r, stl);
+      s += L.nar ? `<text class="${cls}" x="${x}" y="${yb + 20 + off}" text-anchor="middle">${esc(D.CL[ca])} ${list.length}</text>` : `<text class="${cls}" x="${x}" y="${yb + 24}" text-anchor="middle">${esc(D.CL[ca])}</text><text class="t" x="${x}" y="${yb + 42}" text-anchor="middle">${list.length}</text>`;
+    }
+  }
+  return s;
+}
+function matrix(L) {
+  const lw = L.nar ? 52 : 116, x0 = 14 + lw + (L.nar ? 0 : 30), x1 = L.W - L.m.r, y0 = L.m.t + 34, y1 = L.H - 18, cw = (x1 - x0) / 5, ch = (y1 - y0) / 5;
+  const c = Math.min(cw, ch) * 0.44 / Math.sqrt(83.5), r = Math.max(1.3, c * 0.42);
+  const CLn = L.nar ? ['Bonds', 'Equity', 'Mixed', 'Cash', 'Alts'] : D.CL, ROWO = [1, 0, 2, 3, 4];
+  B(`<rect x="${x0 + 3}" y="${y0 + 3}" width="${cw - 6}" height="${ch - 6}" rx="10" fill="rgba(77,225,255,.07)" stroke="rgba(77,225,255,.45)"/>`);
+  let s = frameHud({ x0: x0 + 3, x1: x0 + cw - 3, y0: y0 + 3, y1: y0 + ch - 3 }, 12);
+  D.RG.forEach((g, j) => { s += `<text class="${j === 0 ? 'id' : 't'}" x="${x0 + cw * (j + 0.5)}" y="${y0 - 12}" text-anchor="middle">${esc(g)}</text>`; });
+  ROWO.forEach((ca, i) => {
+    s += `<text class="${ca === 1 ? 'id' : 't'}" x="${x0 - 12}" y="${y0 + ch * (i + 0.5) + 5}" text-anchor="end">${esc(CLn[ca])}</text>`;
+    for (let j = 0; j < 5; j++) {
+      const list = dots.filter(d => d.ca === ca && d.rg === j).sort((a, b) => a.n - b.n), key = ca === 1 && j === 0;
+      cluster(list, x0 + cw * (j + 0.5), y0 + ch * (i + 0.5), c, r, () => key ? 'ink' : (ca === 1 || j === 0) ? 'muted' : 'dust');
+      s += `<text class="${key ? 'id' : 't'}" x="${x0 + cw * j + 10}" y="${y0 + ch * i + 20}">${list.length}</text>`;
+    }
+  });
+  return s;
+}
+const plotFor = (L, pk, ex = 0) => ({ x0: L.m.l + ex, x1: L.W - L.m.r, y0: L.m.t + 30, y1: pk.top - 48 });
+const sand = { ter: MT, sh: MS, xr: 0, aum: 100 };
+const sandPass = p => p.ter < sand.ter && p.sh != null && p.sh > sand.sh && p.xr > sand.xr && p.aum != null && p.aum >= sand.aum;
+function scat1(L, mode) {
+  const pk = park(L, OT, '738 other funds'), P = plotFor(L, pk), r = pr(L);
+  const X = lin(0, 1.4, P.x0, P.x1), Y = lin(-0.85, 1.3, P.y1, P.y0);
+  const tT = mode === 'sand' ? clamp(sand.ter, 0, 1.4) : MT, tS = mode === 'sand' ? clamp(sand.sh, -0.68, 1.3) : MS, xm = X(tT), ym = Y(tS);
+  let s = pk.svg;
+  if (mode === 'fee') zone(P.x0, P.y0, xm - P.x0, P.y1 - P.y0);
+  if (mode === 'sharpe' || mode === 'sand') zone(P.x0, P.y0, xm - P.x0, ym - P.y0);
+  s += axX(P, X, [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4], t => t.toFixed(1) + '%', 'TER', L.nar) + axY(P, Y, [-0.5, 0, 0.5, 1], t => t.toFixed(1), 'Sharpe 3Y');
+  s += `<text class="t" x="${P.x0 - 10}" y="${Y(-0.78) + 4}" text-anchor="end">n/a</text>`; B(`<line class="gd" x1="${P.x0}" x2="${P.x1}" y1="${Y(-0.7)}" y2="${Y(-0.7)}" stroke-dasharray="2 4"/>`);
+  const fl = mode === 'sand' ? '< ' + tT.toFixed(3) + '%' : 'median 0.295%', sl = mode === 'sand' ? '> ' + tS.toFixed(2) : 'median 0.59';
+  s += `<line class="th" x1="${xm}" x2="${xm}" y1="${P.y0 - 6}" y2="${P.y1}" filter="url(#gl)"/><text class="t" x="${xm + 8}" y="${P.y0 - 8}" style="fill:#4de1ff">${esc(fl)}</text>`;
+  s += `<line class="th" x1="${P.x0}" x2="${P.x1}" y1="${ym}" y2="${ym}" filter="url(#gl)"/><text class="t" x="${P.x1}" y="${ym + 19}" text-anchor="end" style="fill:#4de1ff">${esc(sl)}</text>`;
+  if (mode === 'all') { const q = [[12, P.x0 + 12, P.y0 + 30, 'start', 'qcy'], [8, P.x1 - 12, P.y0 + 30, 'end', 'qc'], [9, P.x0 + 12, Y(-0.62), 'start', 'qc'], [12, P.x1 - 12, Y(-0.62), 'end', 'qc']]; q.forEach(([n, x, y, a, c2]) => { s += `<text class="${c2}" x="${x}" y="${y}" text-anchor="${a}">${n}</text>`; }); }
+  PE.forEach(d => {
+    const p = d.p, x = X(p.ter), y = p.sh == null ? Y(-0.78) : Y(p.sh); let st = 'ink', rr = r;
+    if (mode === 'fee' && !(p.ter < MT)) st = 'gone';
+    if (mode === 'sharpe') st = !(p.ter < MT) ? 'faint' : inBox(p) ? 'ink' : 'gone';
+    if (mode === 'sand') { const box = p.ter < sand.ter && p.sh != null && p.sh > sand.sh; st = sandPass(p) ? 'hl' : box ? 'muted' : 'gone'; if (st === 'hl') rr = r * 1.3; }
+    put(d, x, y, rr, st);
+  });
+  if (mode === 'fee') BEAM = { axis: 'x', a: P.x0, b: P.x1, lo: P.y0, hi: P.y1 };
+  if (mode === 'sharpe') BEAM = { axis: 'y', a: P.y0, b: P.y1, lo: P.x0, hi: P.x1 };
+  return s + frameHud(P);
+}
+function scat2(L, mode) {
+  const pk = park(L, OT, '738 other funds'), P = plotFor(L, pk), r = pr(L);
+  const X = lin(-9.5, 11, P.x0, P.x1), lg = v => Math.log10(v), Y = lin(lg(2.2), lg(9000), P.y1, P.y0);
+  let s = pk.svg;
+  if (mode === 'alpha') zone(X(0), P.y0, P.x1 - X(0), Y(lg(4)) - P.y0); else zone(X(0), P.y0, P.x1 - X(0), Y(lg(100)) - P.y0);
+  s += axX(P, X, [-8, -4, 0, 4, 8], t => (t > 0 ? '+' : t < 0 ? MINUS : '') + Math.abs(t) + ' pp', 'Alpha 1Y vs benchmark', L.nar);
+  s += axY(P, v => Y(lg(v)), [10, 100, 1000], t => t < 1000 ? '$' + t + 'M' : '$1bn', 'AUM (log)');
+  s += `<text class="t" x="${P.x0 - 10}" y="${Y(lg(2.9)) + 4}" text-anchor="end">n/a</text>`; B(`<line class="gd" x1="${P.x0}" x2="${P.x1}" y1="${Y(lg(4))}" y2="${Y(lg(4))}" stroke-dasharray="2 4"/>`);
+  s += `<line class="th" x1="${X(0)}" x2="${X(0)}" y1="${P.y0 - 6}" y2="${P.y1}" filter="url(#gl)"/><text class="t" x="${X(0) + 8}" y="${P.y0 - 8}" style="fill:#4de1ff">&gt; 0</text>`;
+  if (mode === 'aum') s += `<line class="th" x1="${P.x0}" x2="${P.x1}" y1="${Y(lg(100))}" y2="${Y(lg(100))}" filter="url(#gl)"/><text class="t" x="${P.x0 + 8}" y="${Y(lg(100)) - 9}" style="fill:#4de1ff">≥ $100M</text>`;
+  PE.forEach(d => {
+    const p = d.p, x = X(p.xr), y = p.aum == null ? Y(lg(2.9)) : Y(lg(p.aum));
+    const st = !inBox(p) ? 'faint' : mode === 'alpha' ? (p.xr > 0 ? 'ink' : 'gone') : (isSv(d) ? 'hl' : 'gone');
+    put(d, x, y, st === 'faint' ? r * 0.75 : st === 'hl' ? r * 1.35 : r, st);
+  });
+  if (mode === 'aum') {
+    if (L.nar) s += lrow(SV.map(d => ({ x: X(d.p.xr), y: Y(lg(d.p.aum)), r: r * 1.35, t1: fid(d.n) })), P.y0 + 52, 70, P.x0, P.x1);
+    else SV.forEach(d => { const x = X(d.p.xr), y = Y(lg(d.p.aum)), fl = x + 90 > P.x1; s += `<text class="idg" x="${fl ? x - r * 1.4 - 8 : x + r * 1.4 + 8}" y="${y + 4}" text-anchor="${fl ? 'end' : 'start'}">${fid(d.n)}</text>`; });
+  }
+  BEAM = mode === 'alpha' ? { axis: 'x', a: P.x0, b: P.x1, lo: P.y0, hi: P.y1 } : { axis: 'y', a: P.y0, b: P.y1, lo: P.x0, hi: P.x1 };
+  return s + frameHud(P);
+}
+function funnel(L) {
+  const pk = park(L, OT, '738 other funds'), P = { x0: L.m.l - 30, x1: L.W - L.m.r, y0: L.m.t + 50, y1: pk.top - 56 };
+  const G = ['fee', 'sharpe', 'alpha', 'aum', 'pass'], T = L.nar ? ['TER', 'Sharpe', 'Alpha', 'AUM', 'Pass'] : ['out at TER', 'out at Sharpe', 'out at alpha', 'out at AUM', 'pass all four'];
+  const cw = (P.x1 - P.x0) / 5, hh = P.y1 - P.y0 - 50, s2 = Math.min(cw * 0.8 / 2, hh / 11), s3 = Math.min(cw * 0.8 / 3, hh / 7), k = s2 > s3 * 1.05 ? 2 : 3, sp = Math.min(k === 2 ? s2 : s3, 56), r = sp * 0.4;
+  let s = '';
+  G.forEach((g, j) => {
+    const list = PE.filter(d => d.p.drop === g).sort((a, b) => a.n - b.n), cxj = P.x0 + cw * (j + 0.5);
+    list.forEach((d, i) => put(d, cxj + ((i % k) - (k - 1) / 2) * sp, P.y1 - sp / 2 - Math.floor(i / k) * sp, r, g === 'pass' ? 'hl' : 'muted'));
+    const top = P.y1 - Math.ceil(list.length / k) * sp;
+    s += `<text class="${g === 'pass' ? 'bigg' : 'big'}" x="${cxj}" y="${top - 14}" text-anchor="middle">${list.length}</text><text class="${g === 'pass' ? 'idg' : 't'}" x="${cxj}" y="${P.y1 + 24}" text-anchor="middle">${esc(T[j])}</text>`;
+  });
+  return s + `<line class="bs" x1="${P.x0}" x2="${P.x1}" y1="${P.y1}" y2="${P.y1}"/>`;
+}
+function ranked(L) {
+  const pk = park(L, OT, '738 other funds'), ry = pk.top - 16, rs = L.nar ? 2.2 : 3.2;
+  let s = pk.svg + parkRow(L, NS, ry, '37 eliminated', rs);
+  const P = { x0: L.m.l - 30, x1: L.W - L.m.r, y0: L.m.t + 20, y1: ry - 30 };
+  const bars = [['Fee', 'pt', p => p.ter.toFixed(2) + '%'], ['Sharpe', 'ps', p => p.sh.toFixed(2)], ['Alpha', 'px', p => sgn(p.xr) + 'pp']];
+  if (!L.nar) {
+    const cw = (P.x1 - P.x0) / 5, R = clamp(cw * 0.13, 12, 22), RR = R + 14, bw = Math.min(cw - 34, 170), ch = 2 * RR + 300, cy0 = P.y0 + Math.max(10, (P.y1 - P.y0 - ch) / 2) + RR;
+    SV.forEach((d, i) => {
+      const cxi = P.x0 + cw * (i + 0.5), p = d.p, circ = TAU * RR; put(d, cxi, cy0, R, 'hl');
+      s += `<circle class="ring" cx="${cxi}" cy="${cy0}" r="${RR}"/><circle class="arc" cx="${cxi}" cy="${cy0}" r="${RR}" stroke-dasharray="${circ * p.sc} ${circ}" transform="rotate(-90 ${cxi} ${cy0})" filter="url(#gl)"/>`;
+      let y = cy0 + RR + 34;
+      s += `<text class="big" x="${cxi}" y="${y}" text-anchor="middle">${Math.round(p.sc * 100)}</text><text class="idg" x="${cxi}" y="${y + 24}" text-anchor="middle">${fid(d.n)}</text><text class="t" x="${cxi}" y="${y + 42}" text-anchor="middle">${esc(p.style)}</text>`;
+      y += 82;
+      bars.forEach(([lab, k, f]) => { const bx = cxi - bw / 2; s += `<text class="t" x="${bx}" y="${y}">${lab}</text><text class="id" x="${bx + bw}" y="${y}" text-anchor="end">${esc(f(p))}</text><rect class="trk" x="${bx}" y="${y + 8}" width="${bw}" height="4" rx="2"/><rect class="bar" x="${bx}" y="${y + 8}" width="${Math.max(4, bw * p[k])}" height="4" rx="2" filter="url(#gl)"/>`; y += 40; });
+      s += `<text class="t" x="${cxi - bw / 2}" y="${y}">AUM</text><text class="id" x="${cxi + bw / 2}" y="${y}" text-anchor="end">${esc(money(p.aum))}</text>`;
+    });
+  } else {
+    const rh = (P.y1 - P.y0) / 5, R = clamp(rh * 0.18, 8, 12), bw = Math.max(50, (P.x1 - P.x0 - 130) / 3 - 10);
+    SV.forEach((d, i) => {
+      const cy = P.y0 + rh * (i + 0.5), p = d.p; put(d, P.x0 + 30 + R, cy, R, 'hl');
+      s += `<text class="idg" x="${P.x0 + 30 + R * 2 + 10}" y="${cy - 2}">${fid(d.n)}</text><text class="t" x="${P.x0 + 30 + R * 2 + 10}" y="${cy + 15}">${Math.round(p.sc * 100)}</text>`;
+      bars.forEach(([lab, k], j) => { const bx = P.x0 + 130 + j * (bw + 10); s += `<text class="t" x="${bx}" y="${cy - 5}">${lab}</text><rect class="trk" x="${bx}" y="${cy + 3}" width="${bw}" height="4" rx="2"/><rect class="bar" x="${bx}" y="${cy + 3}" width="${Math.max(4, bw * p[k])}" height="4" rx="2"/>`; });
+    });
+  }
+  return s;
+}
+const sid = (n, L) => L.nar ? String(n).padStart(4, '0') : fid(n);
+const pctf = (v, k = 0) => (v > 0 ? '+' : v < 0 ? MINUS : '') + fx(v, k) + '%';
+function vstack(items, gap, ya, yb) {
+  items.sort((a, b) => a.y - b.y); const p = items.map(i => i.y), n = p.length; if (!n) return items;
+  for (let i = 1; i < n; i++) p[i] = Math.max(p[i], p[i - 1] + gap);
+  p[n - 1] = Math.min(p[n - 1], yb); for (let i = n - 2; i >= 0; i--) p[i] = Math.min(p[i], p[i + 1] - gap);
+  p[0] = Math.max(p[0], ya); for (let i = 1; i < n; i++) p[i] = Math.max(p[i], p[i - 1] + gap);
+  items.forEach((it, i) => { it.ly = p[i]; }); return items;
+}
+function horizons(L) {
+  const pk = park(L, OT, '738 other funds'), P = plotFor(L, pk, L.nar ? 0 : 10);
+  const Y = lin(-16, 36, P.y1, P.y0), cols = ['r1', 'r3', 'r5'], cw = (P.x1 - P.x0) / 3, X = i => P.x0 + cw * (i + (L.nar ? 0.38 : 0.42)), r = pr(L) * 0.75, R = pr(L) * 1.35;
+  let s = pk.svg + axY(P, Y, [-10, 0, 10, 20, 30], t => pctf(t), 'Annualised return');
+  s += `<line class="bs" x1="${P.x0}" x2="${P.x1}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  ['1 year', '3 years', '5 years'].forEach((l, i) => { s += `<text class="id" x="${X(i)}" y="${P.y1 + 24}" text-anchor="middle">${l}</text>`; });
+  const jit = d => (d.h - 0.5) * cw * 0.42;
+  NS.forEach(d => { [0, 1].forEach(i => { const v = d.p[cols[i]]; if (v != null) B(`<circle cx="${X(i) + jit(d)}" cy="${Y(clamp(v, -16, 36))}" r="${r}" fill="rgb(78,94,128)" opacity=".75"/>`); }); put(d, X(2) + jit(d), Y(clamp(d.p.r5, -16, 36)), r, 'muted'); });
+  [D.meta.r1, D.meta.r3, D.meta.r5].forEach((v, i) => { s += `<line class="th" x1="${X(i) - cw * 0.27}" x2="${X(i) + cw * 0.27}" y1="${Y(v)}" y2="${Y(v)}" filter="url(#gl)"/>`; });
+  if (!L.nar) s += `<text class="t" x="${X(0) - cw * 0.27 - 8}" y="${Y(D.meta.r1) + 4}" text-anchor="end" style="fill:#4de1ff">median</text>`;
+  const labs = [];
+  SV.forEach(d => {
+    const p = d.p, pts = cols.map((c, i) => p[c] == null ? null : [X(i), Y(p[c])]), good = cols.every(c => p[c] != null && p[c] > 0);
+    const seg = pts.filter(Boolean);
+    s += `<polyline points="${seg.map(q => q.join(',')).join(' ')}" fill="none" stroke="${good ? '#ffce40' : 'rgba(255,206,64,.4)'}" stroke-width="${good ? 2.5 : 1.5}" ${good ? 'filter="url(#gl)"' : 'stroke-dasharray="5 5"'}/>`;
+    pts.slice(0, 2).forEach(q => { if (q) s += `<circle cx="${q[0]}" cy="${q[1]}" r="${R * 0.8}" fill="${good ? '#ffce40' : 'rgba(255,206,64,.55)'}"/>`; });
+    put(d, pts[2][0], pts[2][1], R, good ? 'hl' : 'gone');
+    labs.push({ d, y: pts[2][1], good, v: p.r5 });
+  });
+  vstack(labs, 20, P.y0 + 8, P.y1 - 8).forEach(o => { const lx = X(2) + cw * (L.nar ? 0.3 : 0.34); s += `<path class="ld" d="M${X(2) + R + 3} ${o.y}L${lx - 6} ${o.ly}"/><text class="${o.good ? 'idg' : 'id'}" x="${lx}" y="${o.ly + 4}">${sid(o.d.n, L)}</text>` + (L.nar ? '' : `<text class="t" x="${lx + 76}" y="${o.ly + 4}">${pctf(o.v, 1)}</text>`); });
+  return s;
+}
+const TOPRET = [414, 365, 367, 298], WHY = { 414: 'fee 0.59%', 365: `alpha ${MINUS}1.20`, 367: 'fee 1.35%', 298: 'fee 0.30%' }, BADDD = [94, 591, 667];
+function retdd(L, mode) {
+  const pk = park(L, OT, '738 other funds'), P = plotFor(L, pk), r = pr(L), R = r * 1.4;
+  const X = lin(-38, 0, P.x0, P.x1), Y = lin(-10, 25, P.y1, P.y0), mc = D.meta.mc;
+  const ray = k => { const xe = Math.max(-38, -25 / k); return [X(0), Y(0), X(xe), Y(-xe * k)]; };
+  if (mode === 'gate') { const [x0, y0, x1, y1] = ray(mc); B(`<polygon points="${x0},${y0} ${x1},${y1} ${X(-38)},${Y(25)} ${X(0)},${Y(25)}" fill="url(#zg)" stroke="rgba(77,225,255,.35)"/>`); }
+  let s = pk.svg + axX(P, X, [-35, -30, -25, -20, -15, -10, -5, 0], t => t === 0 ? '0%' : MINUS + Math.abs(t) + '%', 'Max drawdown 5Y', L.nar);
+  s += axY(P, Y, [-10, -5, 0, 5, 10, 15, 20, 25], t => pctf(t), 'Return 5Y, annualised');
+  s += `<line class="bs" x1="${P.x0}" x2="${P.x1}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  { const [a, b, c, d] = ray(1); s += `<line class="tm" x1="${a}" y1="${b}" x2="${c}" y2="${d}" opacity=".6"/><text class="t" x="${X(-6)}" y="${Y(6) - 10}" text-anchor="middle">1.0</text>`; }
+  { const [a, b, c, d] = ray(mc); s += `<line class="th" x1="${a}" y1="${b}" x2="${c}" y2="${d}" filter="url(#gl)"/><text class="t" x="${c + 6}" y="${d - 8}" style="fill:#4de1ff">median ${mc.toFixed(2)}</text>`; }
+  PE.forEach(d => {
+    const p = d.p, sv = isSv(d), x = X(clamp(p.mdd, -38, 0)), y = Y(clamp(p.r5, -10, 25));
+    let st = sv ? 'hl' : 'muted';
+    if (mode === 'best' && TOPRET.includes(d.n)) st = 'ink';
+    if (mode === 'gate' && sv && !(p.cm > mc)) st = 'gone';
+    put(d, x, y, sv ? R : (st === 'ink' ? r * 1.2 : r), st);
+  });
+  BADDD.forEach(n => { const d = PE.find(e => e.n === n), x = X(d.p.mdd), y = Y(d.p.r5); s += `<circle cx="${x}" cy="${y}" r="${(isSv(d) ? R : r) + 6}" fill="none" stroke="#ff8a4c" stroke-width="1.5" stroke-dasharray="3 3"/>`; if (mode === 'base' && !L.nar) s += `<text class="warn" x="${x - 16}" y="${y + 4}" text-anchor="end">implausible</text>`; });
+  SV.forEach(d => { const x = X(d.p.mdd), y = Y(d.p.r5), fl = x + 90 > P.x1; if (mode === 'base' && d.n === 667) return; s += `<text class="${mode === 'gate' && !(d.p.cm > mc) ? 'id' : 'idg'}" x="${fl ? x - R - 10 : x + R + 8}" y="${y + 4}" text-anchor="${fl ? 'end' : 'start'}">${sid(d.n, L)}${mode !== 'best' && !L.nar ? '  ' + d.p.cm.toFixed(2) : ''}</text>`; });
+  if (mode === 'base') { const d = PE.find(e => e.n === 667); s += `<text class="idg" x="${X(d.p.mdd) - 16}" y="${Y(d.p.r5) + (L.nar ? 4 : 20)}" text-anchor="end">${sid(667, L)}</text>`; }
+  if (mode === 'best') s += lrow(TOPRET.map(n => { const d = PE.find(e => e.n === n); return { x: X(d.p.mdd), y: Y(d.p.r5), r: r * 1.2, t1: L.nar ? sid(n, L) : fid(n), t2: L.nar ? '' : 'out: ' + WHY[n], cls: 'id' }; }), P.y0 + (L.nar ? 14 : 2), L.nar ? 44 : 120, P.x0, P.x1);
+  return s + frameHud(P);
+}
+function flows(L) {
+  const pk = park(L, OT, '738 other funds'), P = plotFor(L, pk, L.nar ? 26 : 50), r = pr(L) * 0.95, R = r * 1.55;
+  P.x1 -= L.nar ? 54 : 120;
+  const X = lin(-85, 165, P.x0, P.x1), cy = (P.y0 + P.y1) / 2 + 24, it = [], na = [], bad = [];
+  PE.forEach(d => { const p = d.p; if (p.ogb) bad.push(d); else if (p.og == null) na.push(d); else it.push({ d, x: X(Math.min(p.og, 160)), r: isSv(d) ? R : r }); });
+  swarm(it, cy, 1.4); it.forEach(o => put(o.d, o.x, o.y, o.r, isSv(o.d) ? 'hl' : 'muted'));
+  const nx = P.x0 - (L.nar ? 24 : 34), bx = P.x1 + (L.nar ? 30 : 64);
+  na.forEach((d, j) => put(d, nx, cy + (j - (na.length - 1) / 2) * (r * 2 + 3), r, 'faint'));
+  bad.forEach((d, j) => put(d, bx, cy + (j - (bad.length - 1) / 2) * (R * 2 + 3), isSv(d) ? R : r, isSv(d) ? 'hl' : 'faint'));
+  let s = pk.svg + axX(P, X, [-75, -50, -25, 0, 25, 50, 75, 100, 125, 150], t => pctf(t), L.nar ? 'Organic growth, 12m' : 'Organic growth: net flows ÷ starting assets', L.nar);
+  s += `<text class="t" x="${nx}" y="${P.y1 + 21}" text-anchor="middle">n/a</text><text class="warn" x="${bx}" y="${P.y1 + 21}" text-anchor="middle">${L.nar ? 'error' : 'data error'}</text>`;
+  s += `<text class="t" x="${X(160)}" y="${cy - 30}" text-anchor="middle">≥160%</text>`;
+  const ms = med(SV.map(d => d.p.ogb ? null : d.p.og)), mo = med(NS.map(d => d.p.ogb ? null : d.p.og)), top = Math.min(...it.map(o => o.y - o.r));
+  s += `<line class="tg" x1="${X(ms)}" x2="${X(ms)}" y1="${top - 6}" y2="${P.y1}" filter="url(#gl)"/><line class="tm" x1="${X(mo)}" x2="${X(mo)}" y1="${top - 6}" y2="${P.y1}"/>`;
+  s += `<text class="idg" x="${X(ms) - 8}" y="${P.y1 - 28}" text-anchor="end">${pctf(ms)}</text><text class="t" x="${X(mo) + 8}" y="${P.y1 - 10}">${pctf(mo, 1)}</text>`;
+  const labs = it.filter(o => isSv(o.d)).map(o => ({ x: o.x, y: o.y, r: o.r, t1: sid(o.d.n, L), t2: pctf(o.d.p.og) }));
+  s += lrow(labs, Math.max(P.y0 + 50, top - 56), L.nar ? 70 : 92, P.x0, L.nar ? bx - 20 : P.x1 - 300);
+  const b = bad.find(d => isSv(d));
+  if (b) {
+    const p = b.p, a0 = (p.aum - p.fl) / (1 + p.r1 / 100);
+    const rows = L.nar ? [[sid(b.n, L) + ' data error', '', 'warn'], ['inflows', '+' + money(p.fl), 't'], ['assets now', money(p.aum), 't'], ['assets 1y ago', MINUS + money(-a0), 'warn']]
+      : [[fid(b.n) + ': these flows can’t be right', '', 'warn'], ['Assets now', money(p.aum), 't'], ['Inflows, 12 months', '+' + money(p.fl), 't'], ['Return, 1 year', pctf(p.r1, 1), 't'], ['Assets a year ago', `(${money(p.aum)} ${MINUS} ${money(p.fl)}) ÷ ${(1 + p.r1 / 100).toFixed(3)}`, 't'], ['', '= ' + MINUS + money(-a0), 'warn'], ['A fund can’t start with negative assets.', '', 't']];
+    const cw = L.nar ? 196 : 410, lh = L.nar ? 17 : 20, ch = rows.length * lh + 22, x = (L.nar ? L.W - 8 : bx + 30) - cw, y = L.nar ? P.y1 - ch - 30 : P.y0 + 6;
+    s += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="10" fill="rgba(14,20,36,.92)" stroke="rgba(255,138,76,.6)"/>`;
+    rows.forEach(([a, v, c], i) => { const ty = y + 22 + i * lh; s += `<text class="${i === 0 ? 'warn' : c === 'warn' ? 'warn' : 't'}" x="${x + 14}" y="${ty}">${esc(a)}</text>` + (v ? `<text class="${c === 'warn' ? 'warn' : 'id'}" x="${x + cw - 14}" y="${ty}" text-anchor="end">${esc(v)}</text>` : ''); });
+    s += L.nar ? `<path class="ld" d="M${bx} ${y}L${bx} ${b.to.y + R + 4}" style="stroke:rgba(255,138,76,.6)"/>` : `<path class="ld" d="M${bx} ${y + ch}L${bx} ${b.to.y - R - 4}" style="stroke:rgba(255,138,76,.6)"/>`;
+  }
+  return s;
+}
+function board(L) {
+  const pk = park(L, OT, '738 other funds'), ry = pk.top - 16, rs = L.nar ? 2.2 : 3.2;
+  let s = pk.svg + parkRow(L, NS, ry, '37 eliminated', rs);
+  const lw = L.nar ? 82 : 180, pw = L.nar ? 36 : 76, P = { x0: L.m.l - 44 + lw, x1: L.W - L.m.r - pw, y0: L.m.t + (L.nar ? 74 : 92), y1: ry - 34 };
+  const n = SV.length, gw = (P.x1 - P.x0) / n, pad = L.nar ? 4 : 16, rh = (P.y1 - P.y0) / D.board.length, R = clamp(rh * 0.2, 4, 7), OR = L.nar ? 8 : 12;
+  const short = { 'Largest holding': 'Top hold.', 'Organic growth': 'Org. gr.', 'Return ÷ drawdown': 'Ret÷DD', 'Max drawdown 5Y': 'Max DD', 'Volatility 3Y': 'Vol 3Y', 'Manager tenure': 'Tenure', 'Morningstar': 'Stars', 'Return 1Y': 'Ret 1Y', 'Return 3Y': 'Ret 3Y', 'Return 5Y': 'Ret 5Y', 'Turnover': 'Turnover' };
+  SV.forEach((d, k) => {
+    const x0 = P.x0 + gw * k + pad, x1 = P.x0 + gw * (k + 1) - pad, cx0 = (x0 + x1) / 2;
+    put(d, cx0, P.y0 - (L.nar ? 52 : 62), OR, 'hl');
+    s += `<text class="idg" x="${cx0}" y="${P.y0 - (L.nar ? 28 : 30)}" text-anchor="middle">${sid(d.n, L)}</text>`;
+    B(`<rect x="${x0 - pad / 2}" y="${P.y0 - 6}" width="${x1 - x0 + pad}" height="${P.y1 - P.y0 + 12}" rx="10" fill="rgba(130,160,220,.03)" stroke="rgba(130,160,220,.10)"/>`);
+    const X = lin(0, 100, x0, x1);
+    D.board.forEach((b, i) => {
+      const cy = P.y0 + rh * (i + 0.5), v = b.sv[d.n];
+      B(`<line class="gd" x1="${x0}" x2="${x1}" y1="${cy}" y2="${cy}"/><rect x="${X(b.q[0])}" y="${cy - rh * 0.26}" width="${X(b.q[2]) - X(b.q[0])}" height="${rh * 0.52}" rx="3" fill="rgba(78,94,128,.30)"/><line x1="${X(b.q[1])}" x2="${X(b.q[1])}" y1="${cy - rh * 0.3}" y2="${cy + rh * 0.3}" stroke="#8693ae" stroke-width="2"/>`);
+      s += v == null ? `<text class="t" x="${cx0}" y="${cy + 4}" text-anchor="middle">n/a</text>` : `<circle cx="${X(v)}" cy="${cy}" r="${R}" fill="#ffce40" filter="url(#gl)"/>`;
+    });
+    if (k === 0 && !L.nar) s += `<text class="t" x="${x0}" y="${P.y1 + 22}">low</text><text class="t" x="${x1}" y="${P.y1 + 22}" text-anchor="end">high</text>`;
+  });
+  s += `<text class="t" x="${P.x1 + pw - 4}" y="${P.y0 - 14}" text-anchor="end">p</text>`;
+  D.board.forEach((b, i) => {
+    const cy = P.y0 + rh * (i + 0.5), sig = b.p < 0.05;
+    s += `<text class="${sig ? 'lb' : 't'}" x="${P.x0 - (L.nar ? 6 : 14)}" y="${cy + 4}" text-anchor="end">${esc(L.nar ? (short[b.name] || b.name) : b.name)}</text><text class="${sig ? 'warn' : 't'}" x="${P.x1 + pw - 4}" y="${cy + 4}" text-anchor="end">${b.p.toFixed(L.nar ? 2 : 3)}</text>`;
+  });
+  if (!L.nar) s += `<text class="t" x="${P.x0 + gw + pad}" y="${P.y1 + 22}">dot = fund’s percentile among 42 peers;  band = middle half of the other 37;  tick = their median</text>`;
+  return s;
+}
+function shcheck(L, mode) {
+  const pk = park(L, OT, '738 other funds'), P = plotFor(L, pk, L.nar ? 30 : 46), r = pr(L), R = r * 1.4;
+  const X0 = lin(-1.25, 3.2, P.x0, P.x1), X = v => X0(clamp(v, -0.85, 3.2)), Y = lin(-0.75, 1.3, P.y1, P.y0), m2 = D.meta.m2;
+  if (mode === 'rescreen') B(`<rect class="zone" x="${X(m2)}" y="${P.y0}" width="${P.x1 - X(m2)}" height="${P.y1 - P.y0}"/>`);
+  let s = pk.svg + axX(P, X, [-0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3], t => t.toFixed(1), L.nar ? 'Computed Sharpe, rf 2%' : 'Computed Sharpe: (3Y return − 2%) ÷ 3Y volatility', L.nar) + axY(P, Y, [-0.5, 0, 0.5, 1], t => t.toFixed(1), 'Reported Sharpe 3Y');
+  B(`<line class="gd" x1="${X0(-0.92)}" x2="${X0(-0.92)}" y1="${P.y0}" y2="${P.y1}" stroke-dasharray="2 4"/>`);
+  s += `<line class="tm" x1="${X(-0.75)}" y1="${Y(-0.75)}" x2="${X(1.3)}" y2="${Y(1.3)}"/><text class="t" x="${X(1.3) + 8}" y="${Y(1.3) + 14}">reported = computed</text>`;
+  if (mode === 'rescreen') s += `<line class="th" x1="${X(m2)}" x2="${X(m2)}" y1="${P.y0 - 6}" y2="${P.y1}" filter="url(#gl)"/><text class="t" x="${X(m2) + 8}" y="${P.y0 - 8}" style="fill:#4de1ff">median ${m2.toFixed(2)}</text>`;
+  const nx = X0(-1.08); let nj = 0;
+  PE.forEach(d => {
+    const p = d.p, sv = isSv(d), ok = p.rv2 != null && p.sh != null && p.sh >= p.lo && p.sh <= p.hi;
+    if (p.rv2 == null || p.sh == null) { put(d, nx, (p.sh == null ? Y(-0.6) : Y(p.sh)) + (nj++ % 2) * 4, sv ? R : r, sv ? (mode === 'check' ? 'hl' : 'gone') : 'faint'); return; }
+    B(`<line x1="${X(p.lo)}" x2="${X(p.hi)}" y1="${Y(p.sh)}" y2="${Y(p.sh)}" stroke="${ok ? 'rgba(77,225,255,.55)' : 'rgba(130,150,190,.28)'}" stroke-width="2" stroke-linecap="round"/>`);
+    let st;
+    if (mode === 'check') st = sv ? 'hl' : ok ? 'ink' : 'muted';
+    else st = p.alt ? (sv ? 'hl' : 'ink') : (sv ? 'gone' : 'faint');
+    put(d, X(p.rv2), Y(p.sh), sv ? R : r, st);
+  });
+  s += `<text class="t" x="${nx}" y="${P.y1 + 21}" text-anchor="middle">n/a</text>`;
+  const lab = PE.filter(d => isSv(d) || (mode === 'rescreen' && d.p.alt)).map(d => { const x = d.to.x, y = d.to.y, nw = d.p.alt && !isSv(d); return `<text class="${isSv(d) ? (mode === 'rescreen' && !d.p.alt ? 'id' : 'idg') : 'id'}" x="${x + R + 8}" y="${y + 4}">${sid(d.n, L)}${nw && !L.nar ? ' new' : ''}${d.p.rv2 == null && !L.nar ? ' no 3Y return' : ''}</text>`; });
+  return s + lab.join('') + frameHud(P);
+}
+const CHK = L => L.nar ? [['Sharpe'], ['Returns'], ['DD'], ['Launch'], ['Assets'], ['Mgr'], ['Margin']] : [['Sharpe', 'reconciles'], ['Returns', '+ on 1/3/5Y'], ['Drawdown', 'plausible'], ['Track record', 'fits launch'], ['Assets', 'stable ±20%'], ['Manager', '≥ 3 years'], ['Margins', '≥ 0.25σ']];
+function ddMatrix(L) {
+  const pk = park(L, OT, '738 other funds'), ry = pk.top - 16, rs = L.nar ? 2.2 : 3.2;
+  let s = pk.svg + parkRow(L, NS, ry, '37 eliminated', rs);
+  const P = { x0: L.m.l - 40, x1: L.W - L.m.r, y0: L.m.t + (L.nar ? 84 : 64), y1: ry - 30 }, nameW = L.nar ? 100 : 170, totW = L.nar ? 40 : 90, gx0 = P.x0 + nameW, cw = (P.x1 - totW - gx0) / 7;
+  const rows = SV.slice().sort((a, b) => D.chk[b.n].filter(x => x === true).length - D.chk[a.n].filter(x => x === true).length || b.p.sc - a.p.sc), rh = (P.y1 - P.y0) / 5, R = L.nar ? 7 : clamp(rh * 0.16, 9, 14);
+  CHK(L).forEach(([a, b], j) => { const x = gx0 + cw * (j + 0.5); s += L.nar ? `<text class="id" x="${x}" y="${P.y0 - 8}" transform="rotate(-55 ${x} ${P.y0 - 8})">${esc(a)}</text>` : `<text class="id" x="${x}" y="${P.y0 - (b ? 28 : 14)}" text-anchor="middle">${esc(a)}</text>` + (b ? `<text class="t" x="${x}" y="${P.y0 - 10}" text-anchor="middle">${esc(b)}</text>` : ''); });
+  s += `<text class="id" x="${P.x1 - totW / 2}" y="${P.y0 - 14}" text-anchor="middle">pass</text>`;
+  rows.forEach((d, i) => {
+    const cy = P.y0 + rh * (i + 0.5), c = D.chk[d.n], n = c.filter(x => x === true).length;
+    B(`<rect x="${P.x0}" y="${cy - rh * 0.42}" width="${P.x1 - P.x0}" height="${rh * 0.84}" rx="10" fill="${i === 0 ? 'rgba(255,206,64,.06)' : 'rgba(130,160,220,.035)'}" stroke="${i === 0 ? 'rgba(255,206,64,.35)' : 'none'}"/>`);
+    const dx0 = P.x0 + (L.nar ? 8 : 18);
+    put(d, dx0 + R, cy, R, 'hl');
+    s += `<text class="idg" x="${dx0 + R * 2 + 8}" y="${cy + 5}">${sid(d.n, L)}</text>`;
+    c.forEach((v, j) => {
+      const x = gx0 + cw * (j + 0.5), k = L.nar ? 6 : 8;
+      if (v === true) s += `<circle cx="${x}" cy="${cy}" r="${k}" fill="#4de1ff" filter="url(#gl)"/>`;
+      else if (v === false) s += `<circle cx="${x}" cy="${cy}" r="${k + 1}" fill="none" stroke="#ff8a4c" stroke-width="1.6"/><path d="M${x - k * 0.45} ${cy - k * 0.45}L${x + k * 0.45} ${cy + k * 0.45}M${x + k * 0.45} ${cy - k * 0.45}L${x - k * 0.45} ${cy + k * 0.45}" stroke="#ff8a4c" stroke-width="1.6"/>`;
+      else s += `<circle cx="${x}" cy="${cy}" r="${k + 1}" fill="none" stroke="#8693ae" stroke-width="1.2" stroke-dasharray="2 3"/><text class="t" x="${x}" y="${cy + 4}" text-anchor="middle">?</text>`;
+    });
+    s += `<text class="${i === 0 ? 'bigg' : 'big'}" x="${P.x1 - totW / 2}" y="${cy + 10}" text-anchor="middle" style="font-size:${L.nar ? 18 : 26}px">${n}/7</text>`;
+  });
+  return s;
+}
+function answer(L) {
+  const s0 = field(L, true);
+  return s0;
+}
+
+function headroom(L) {
+  const pk = park(L, OT, '738 other funds'), ry = pk.top - 16, rs = L.nar ? 2.2 : 3.2;
+  let s = pk.svg + parkRow(L, NS, ry, '37 eliminated', rs);
+  const P = { x0: L.m.l - 30, x1: L.W - L.m.r, y0: L.m.t + 46, y1: ry - 34 }, nameW = L.nar ? 112 : 160, gx0 = P.x0 + nameW, gw = (P.x1 - gx0) / 4, rh = (P.y1 - P.y0) / 5;
+  const R = L.nar ? 8 : clamp(rh * 0.18, 9, 16);
+  ['TER', 'Sharpe', 'Alpha', 'AUM'].forEach((a, g) => { const x = gx0 + gw * g; s += `<text class="id" x="${x}" y="${P.y0 - 16}">${a}</text><line class="bs" x1="${x}" x2="${x}" y1="${P.y0 - 4}" y2="${P.y1}"/>`; });
+  const fmts = L.nar ? [p => MINUS + (MT - p.ter).toFixed(3).replace('0.', '.'), p => sgn(p.sh - MS).replace('0.', '.'), p => sgn(p.xr, Math.abs(p.xr) >= 10 ? 1 : 2), p => { const v = p.aum - 100; return '+' + (v >= 1000 ? (v / 1000).toFixed(1) + 'bn' : Math.round(v) + 'M'); }] : [p => MINUS + (MT - p.ter).toFixed(3) + '%', p => sgn(p.sh - MS), p => sgn(p.xr) + 'pp', p => '+' + money(p.aum - 100)];
+  SV.forEach((d, i) => {
+    const p = d.p, cy = P.y0 + rh * (i + 0.5);
+    const dx0 = P.x0 + (L.nar ? 6 : 30);
+    put(d, dx0 + R, cy, R, 'hl');
+    s += `<text class="idg" x="${dx0 + R * 2 + (L.nar ? 8 : 12)}" y="${cy + 5}">${fid(d.n)}</text>`;
+    [(MT - p.ter) / S.ter, (p.sh - MS) / S.sh, p.xr / S.xr, Math.log10(p.aum / 100) / S.aum].forEach((v, g) => {
+      const x = gx0 + gw * g, w = Math.max(3, Math.min(v / 2.5, 1) * (gw - 18)), thin = v < 0.25;
+      s += `<rect class="${thin ? 'barw' : 'bar'}" x="${x}" y="${cy - 1}" width="${w}" height="6" rx="3" filter="url(#gl)"/><text class="${thin ? 'warn' : 't'}" x="${x + 4}" y="${cy - 10}">${esc(fmts[g](p))}</text>`;
+    });
+  });
+  return s;
+}
+function robust(L) {
+  const pk = park(L, OT, '738 other funds'), P = plotFor(L, pk, L.nar ? -10 : -20), r = pr(L), R = r * 1.5;
+  const X = lin(-3.2, 17, P.x0, P.x1), cy = (P.y0 + P.y1) / 2 + 30;
+  const zero = PE.filter(d => d.p.var === 0).sort((a, b) => a.n - b.n), cols = 4, sp = r * 2 + 2, rows = Math.ceil(zero.length / cols);
+  zero.forEach((d, i) => put(d, X(0) + ((i % cols) - (cols - 1) / 2) * sp, cy + (Math.floor(i / cols) - (rows - 1) / 2) * sp, r, 'muted'));
+  const it = PE.filter(d => d.p.var > 0).map(d => ({ d, x: X(d.p.var), r: isSv(d) ? R : r }));
+  swarm(it, cy, 2); it.forEach(o => put(o.d, o.x, o.y, o.r, isSv(o.d) ? 'hl' : 'ink'));
+  let s = pk.svg + axX(P, X, [0, 4, 8, 12, 16], t => String(t), 'Stress versions passed, of 16', L.nar);
+  s += `<text class="t" x="${X(0)}" y="${cy + rows / 2 * sp + 22}" text-anchor="middle">36 pass none</text>`;
+  s += `<line class="tg" x1="${X(16)}" x2="${X(16)}" y1="${P.y0}" y2="${P.y1}" filter="url(#gl)" opacity=".55"/>`;
+  const top = Math.min(...it.map(o => o.y - o.r), cy - rows / 2 * sp);
+  s += lrow(it.map(o => ({ x: o.x, y: o.y, r: o.r, t1: fid(o.d.n), t2: o.d.p.var + '/16', cls: isSv(o.d) ? 'idg' : 'id' })), Math.max(P.y0 + 50, top - 54), L.nar ? 66 : 84, X(0.6), P.x1);
+  return s;
+}
+/* ---------- steps ---------- */
+const RO = (...a) => a.map(([v, l, c]) => ({ v, l, c }));
+const STEPS = [
+  { k: 'cover', hd: '780 funds. 5 survive.', ro: [], lay: L => field(L, false), note: 'Mandate: TER below the peer median, 3-year Sharpe above the peer median, 1-year excess return above 0%, AUM of at least $100M. Each particle is one fund; the cyan core holds the 173 equity funds.' },
+  { k: 'spellings', hd: 'One asset class, three spellings', ro: RO(['1,131', '% signs stripped', 'mu'], ['324', 'blank cells', 'mu']), lay: L => cleaning(L, 0), note: '8 asset-class spellings for 5 classes and 9 region spellings for 5 regions. 1,131 numbers carry a stray % sign, 324 numeric cells are blank, 22 fund IDs are missing and were recovered from the fund name.' },
+  { k: 'cleaned', hd: 'Cleaned: 5 classes', ro: RO(['5 × 5', 'classes × regions', 'cy'], ['3 of 5', 'survivors lost if skipped', 'mu']), lay: L => cleaning(L, 1), note: 'Labels lower-cased and mapped to one name; % signs stripped before parsing; ratings converted to star counts. Skipping this matters: a case-sensitive filter for "Equity" finds only 23 of the 42 peers (missing FND0214 and FND0667), and FND0754’s TER stored as "0.24%" reads as blank, so the raw screen keeps only FND0195 and FND0432. A blank fails its gate, but every fund with a blank also fails another gate, so blanks never change the result.' },
+  { k: 'peers', hd: '42 US equity peers', ro: RO(['0.295%', 'median TER', 'cy'], ['0.59', 'median Sharpe', 'cy']), lay: matrix, note: '173 equity funds and 183 US funds overlap in 42 peers. Both mandate medians are computed on these 42: TER across 42 funds, Sharpe across 41 (FND0208 reports none). Share classes are in four currencies (EUR 18, USD 12, JPY 7, GBP 5), so raw returns are only roughly comparable.' },
+  { k: 'fees-vs-sharpe', hd: 'Fees don’t buy Sharpe', ro: RO([`r = ${MINUS}0.01`, '41 peers', 'cy']), lay: L => scat1(L, 'all'), note: 'Fee and 3-year Sharpe are uncorrelated across the 41 peers that report both. Quadrants: cheap and efficient 12, cheap and weak 9, dear and efficient 8, dear and weak 12. The mandate wants the top-left.' },
+  { k: 'gate-1', hd: 'Gate 1: fee', ro: RO(['21', 'of 42 left', 'cy']), lay: L => scat1(L, 'fee'), beam: true, note: 'Fees run from 0.07% to 1.35%. Gate 1 removes 21 funds, more than the other three gates combined.' },
+  { k: 'gate-2', hd: 'Gate 2: Sharpe', ro: RO(['12', 'left', 'cy']), lay: L => scat1(L, 'sharpe'), beam: true, note: '9 of the 21 cheap funds have a 3-year Sharpe at or below 0.59.' },
+  { k: 'gate-3', hd: 'Gate 3: alpha', ro: RO(['8', 'left', 'cy']), lay: L => scat2(L, 'alpha'), beam: true, note: 'Out: FND0153 (−2.08 pp), FND0156 (−5.63), FND0365 (−1.20), FND0638 (−0.59). Faint rings are funds already out at gates 1 and 2.' },
+  { k: 'gate-4', hd: 'Gate 4: size', ro: RO(['5', 'survive', 'go']), lay: L => scat2(L, 'aum'), beam: true, note: 'Too small for an institutional ticket: FND0547 ($66M), FND0160 ($24M), FND0190 ($6M).' },
+  { k: 'funnel', hd: 'Fees do most of the cutting', ro: RO(['12%', 'of peers survive', 'go']), lay: funnel, note: '42 → 21 → 12 → 8 → 5. That is 12% of the peer group and 0.6% of the 780-fund file.' },
+  { k: 'ranking', hd: 'On paper, FND0214 ranks first', ro: [], lay: ranked, note: 'Screen score = mean peer percentile on fee (cheaper ranks higher), Sharpe and alpha. AUM is a floor, so it is not scored. The score takes the reported numbers at face value; the due-diligence scenes test them.' },
+  { k: 'headroom', hd: 'Three pass by a hair', ro: [], lay: headroom, note: 'Bars show the margin over each hurdle in peer standard deviations; orange marks a margin under 0.25. FND0432 beats its benchmark by 0.03 pp, FND0195 clears the Sharpe median by 0.05, FND0754 sits $53M above the size floor.' },
+  { k: 'stress-test', hd: 'Two survive every stress test', ro: RO(['16/16', 'FND0214, FND0195', 'go']), lay: robust, note: '16 versions: alpha hurdle 0, 0.5, 1 or 2 pp × AUM floor $50M, $100M, $250M or $500M. FND0667 fails only at 2 pp (it has 1.99); FND0754 needs a floor under $250M; FND0432 needs the hurdle at 0. FND0547 ($66M) joins at a $50M floor.' },
+  { k: 'horizons', hd: 'Two made money on every horizon', ro: RO(['2/5', 'positive 1, 3 and 5Y', 'go']), lay: horizons, note: 'Annualised returns. FND0195: +30.8%, +6.4%, +16.7%. FND0432: +21.7%, +7.5%, +6.8%. FND0214 (−2.2%), FND0754 (−1.0%) and FND0667 (−7.0%) lost money over 5 years; FND0754 also lost 10.9% over 1 year and reports no 3-year return. Peer medians: 9.5%, 6.0%, 8.1%.' },
+  { k: 'return-drawdown', hd: 'Return per unit of drawdown', ro: RO(['0.73', 'FND0195', 'go'], ['0.42', 'peer median', 'cy']), lay: L => retdd(L, 'base'), note: 'Return ÷ drawdown = 5-year annualised return ÷ |5-year max drawdown|, a Calmar-style ratio. FND0195 0.73, FND0432 0.49, FND0754 −0.05, FND0214 −0.14. FND0667’s −2.8% drawdown cannot be right next to 20.5% volatility; FND0094 and FND0591 show −2.00%, a floor value that appears 24 times in the file.' },
+  { k: 'best-returns', hd: 'The best returns fail the mandate', ro: RO(['20–22%', 'top 5Y returns, all out', 'cy']), lay: L => retdd(L, 'best'), note: 'The four best 5-year returns in the peer group (20.1–21.9% a year) all fail: FND0414 and FND0367 on fees (0.59%, 1.35%), FND0298 on fees (0.30%, just over the 0.295% median) and FND0365 on 1-year alpha (−1.20 pp). The mandate is a cost-and-efficiency screen, not a return screen.' },
+  { k: 'return-gate', hd: 'Add a return gate: two remain', ro: RO(['2', 'FND0195, FND0432', 'go']), lay: L => retdd(L, 'gate'), note: 'Proposed fifth gate: return ÷ drawdown above the peer median of 0.42. Only FND0195 (0.73) and FND0432 (0.49) pass; the other three survivors have negative 5-year returns.' },
+  { k: 'organic-flows', hd: 'Three survivors lost 15–\u206031% of assets', ro: RO(['−18%', 'survivors', 'go'], ['−0.2%', 'others', 'mu']), lay: flows, note: 'Organic growth = 12-month net flows ÷ starting assets, with starting assets = (AUM − flows) ÷ (1 + 1-year return). Dollar flows alone overstate big funds. FND0195 −31%, FND0667 −21%, FND0432 −15%, FND0214 −1%. FND0754 is in the data-error column: it reports +$269M of inflows but is worth only $153M now after a −10.9% year, which means it would have started the year with −$129M. That cannot happen, so its flow or AUM figure is wrong; 5 of 36 peers fail this check. Survivors vs others is not significant (p = 0.24).' },
+  { k: 'traits', hd: 'Outside the gates, nothing differs reliably', ro: RO(['1/11', 'p < 0.05', 'mu'], ['0/11', 'after correction', 'mu']), lay: board, note: 'Each panel is one survivor; the dot is its percentile among the 42 peers and the grey band is where the middle half of the other 37 sit. Mann–Whitney tests, 5 survivors vs 37 other peers, on 11 traits the mandate does not screen. Only top-holding weight differs at p < 0.05 (p = 0.045), and nothing survives a Bonferroni correction (p < 0.0045). Lower turnover (30% vs 54%) is a tendency, not a finding (p = 0.18).' },
+  { k: 'sharpe-check', hd: 'Reported Sharpe rarely matches returns', ro: RO(['7/36', 'reconcile', 'mu']), lay: L => shcheck(L, 'check'), note: 'Each line spans the Sharpe a fund’s own 3-year return and volatility imply for any risk-free rate from 0% to 5%; the dot marks 2%. Only 7 of 36 reported ratios fall inside their range (correlation 0.31). FND0432 reconciles. FND0195 reports 0.64 against at most 0.34, FND0214 0.92 against at most 0.27, FND0667 0.88 against at most 0.58. FND0754 has no 3-year return.' },
+  { k: 'sharpe-rescreen', hd: 'Recompute Sharpe: 2 of 5 still pass', ro: RO(['2/5', 'FND0432, FND0667', 'go']), lay: L => shcheck(L, 'rescreen'), note: 'With the computed ratio in gate 2 (peer median 0.30), the survivors are FND0428, FND0432, FND0667 and FND0700. Only FND0432 and FND0667 pass both versions. Separately, implied 1-year benchmark returns (return − alpha) range from −29% to +37% across peers, so the alpha figures are not comparable either.' },
+  { k: 'due-diligence', hd: 'FND0432 has the cleanest record', ro: RO(['5/7', 'checks passed', 'go']), lay: ddMatrix, note: 'Checks: Sharpe reconciles; positive 1-, 3- and 5-year returns; drawdown at least half of volatility; launched by 2021 if it reports a 5-year return; organic growth within ±20% and possible; manager tenure of at least 3 years (the length of the Sharpe record); every hurdle cleared by at least 0.25 peer standard deviations. FND0432’s launch year is missing. FND0214 launched in 2022 yet reports a 5-year return, and its manager has 0.2 years’ tenure.' },
+  { k: 'sandbox', hd: 'Set your own mandate', ro: RO(['5', 'pass', 'go']), lay: L => scat1(L, 'sand'), sand: true, note: 'Same rules as the mandate. Stricter: TER 0.25%, Sharpe 0.80, alpha 1 pp, AUM $250M. Looser: 0.40%, 0.40, −1 pp, $50M.' },
+  { k: 'answer', hd: 'Shortlist FND0432 and FND0195', ro: RO(['2', 'of 5 survivors', 'go']), lay: answer, note: 'FND0432: cleanest record, lowest volatility (5.9%), positive on every horizon, Sharpe reconciles; its +0.03 pp alpha is effectively zero, so treat it as a low-cost core holding. FND0195: best returns (+30.8% 1Y, +16.7% 5Y), cheapest (0.14%), +6.1 pp alpha; investigate the 31% redemption and the Sharpe mismatch before sizing. Hold FND0214, FND0667 and FND0754 until their numbers reconcile.' }
+];
+
+/* ---------- render & navigation ---------- */
+let cur = 0, lastCur = -1, first = true, notesOn = false;
+const prog = $('#prog'), chips = [...document.querySelectorAll('#chips li')], GATEN = [21, 12, 8, 5, 2];
+prog.innerHTML = STEPS.map((s, i) => `<button type="button" aria-label="${esc(s.hd)}" title="${esc(s.hd)}" data-i="${i}"></button>`).join('');
+function render(animate, o = {}) {
+  BG = ''; BEAM = null; SPIN = null;
+  const st = STEPS[cur], L = geo(st.sand && W >= 700 ? 330 : 0);
+  if (st.sand && W < 700) L.H = H - 222;
+  const svg = st.lay(L) || '';
+  const same = animate && lastCur === cur;
+  lastCur = cur;
+  for (const [el, t] of [[ov, DEFS + svg], [bgv, DEFS + BG]]) {
+    if (o.quiet || !animate) { el.innerHTML = t; el.classList.remove('step'); el.classList.add('on'); continue; }
+    const within = o.within; el.classList.remove('step'); if (!within) el.classList.remove('on');
+    el.innerHTML = t; void el.getBoundingClientRect(); el.classList.add('on'); if (within) el.classList.add('step');
+  }
+  if (animate) {
+    if (st.beam && BEAM && !o.quiet) commit({ beam: BEAM, dur: 650, spread: 700, frac: d => ((BEAM.axis === 'x' ? d.to.x : d.to.y) - BEAM.a) / (BEAM.b - BEAM.a), straight: true });
+    else commit(o);
+  } else snap();
+  spin.on = !!SPIN; if (SPIN) { spin.cx = SPIN.cx; spin.cy = SPIN.cy; }
+}
+const sameChart = (a, b) => { const g = k => ({ 'fees-vs-sharpe': 1, 'gate-1': 1, 'gate-2': 1, 'gate-3': 2, 'gate-4': 2, 'return-drawdown': 4, 'best-returns': 4, 'return-gate': 4, 'sharpe-check': 5, 'sharpe-rescreen': 5 })[k]; return g(STEPS[a].k) && g(STEPS[a].k) === g(STEPS[b].k); };
+function hud() {
+  const st = STEPS[cur], hd = $('#hd');
+  hd.textContent = st.hd; hd.classList.remove('in'); void hd.offsetWidth; hd.classList.add('in');
+  const ro = $('#ro'); ro.replaceChildren(...st.ro.map(x => { const d = document.createElement('div'); d.className = x.c; const b = document.createElement('b'); b.textContent = x.v; const s = document.createElement('span'); s.textContent = x.l; d.append(b, s); return d; }));
+  if (st.sand) sandOut();
+  ro.querySelectorAll('b').forEach(b => countUp(b));
+  $('#notesTx').textContent = st.note; $('#notes').hidden = !notesOn; $('#sp').hidden = !st.sand;
+  const rg = STEPS.findIndex(x => x.k === 'return-gate');
+  chips.forEach((c, g) => { const at = g < 4 ? 5 + g : rg, lit = cur >= at, now = cur === at; c.classList.toggle('lit', lit); c.classList.toggle('now', now); c.querySelector('b').textContent = lit ? GATEN[g] : ''; });
+  [...prog.children].forEach((b, i) => { b.classList.toggle('cur', i === cur); b.classList.toggle('done', i < cur); if (i === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+  $('#ctr').textContent = String(cur + 1).padStart(2, '0') + ' / ' + STEPS.length;
+  $('#prev').disabled = cur === 0;
+}
+function countUp(b) {
+  const m = b.textContent.match(/^([^\d]*)([\d,]+)(.*)$/); if (!m || RM || /[./×]/.test(b.textContent)) return;
+  const target = +m[2].replace(/,/g, ''), dec = 0, t0 = performance.now(), dur = 900;
+  const f = now => { const e = Math.min(1, (now - t0) / dur), v = Math.round(target * (1 - (1 - e) ** 3)); b.textContent = m[1] + v.toLocaleString('en-US') + m[3]; if (e < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+function go(i) {
+  const prevI = cur; cur = clamp(i, 0, STEPS.length - 1); tip.hidden = true;
+  hud();
+  if (first) { first = false; render(true, { dur: 1500, spread: 1200, order: d => Math.hypot(d.to.x - W / 2, d.to.y - H / 2) }); }
+  else render(true, { within: sameChart(prevI, cur) });
+  try { history.replaceState(null, '', '#' + STEPS[cur].k); } catch (e) {}
+}
+const next = () => go(cur < STEPS.length - 1 ? cur + 1 : 0), prev = () => go(cur - 1);
+$('#next').addEventListener('click', next); $('#prev').addEventListener('click', prev);
+prog.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+const toggleNotes = () => { notesOn = !notesOn; $('#nb').setAttribute('aria-pressed', String(notesOn)); $('#notes').hidden = !notesOn; };
+$('#nb').addEventListener('click', toggleNotes);
+const fsToggle = () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+$('#fs').addEventListener('click', fsToggle);
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea,select')) return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.target.closest('button'))) { e.preventDefault(); next(); }
+  else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); prev(); }
+  else if (k === 'Home') { e.preventDefault(); go(0); }
+  else if (k === 'End') { e.preventDefault(); go(STEPS.length - 1); }
+  else if (k === 'n' || k === 'N') toggleNotes();
+  else if (k === 'f' || k === 'F') fsToggle();
+});
+let wAcc = 0, wLast = 0;
+stage.addEventListener('wheel', e => { if (e.target.closest('#sp')) return; e.preventDefault(); const now = performance.now(); wAcc += e.deltaY; if (now - wLast > 800 && Math.abs(wAcc) > 60) { wLast = now; (wAcc > 0 ? next : prev)(); wAcc = 0; } setTimeout(() => { wAcc = 0; }, 260); }, { passive: false });
+let tx0 = null, ty0 = 0;
+stage.addEventListener('touchstart', e => { if (e.target.closest('#sp')) { tx0 = null; return; } tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; }, { passive: true });
+stage.addEventListener('touchend', e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0, dy = e.changedTouches[0].clientY - ty0; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) (dx < 0 ? next : prev)(); tx0 = null; }, { passive: true });
+window.addEventListener('hashchange', () => { const i = STEPS.findIndex(s => '#' + s.k === location.hash); if (i >= 0 && i !== cur) go(i); });
+
+/* ---------- tooltip ---------- */
+const DROP = { fee: 'out at gate 1 (TER)', sharpe: 'out at gate 2 (Sharpe)', alpha: 'out at gate 3 (alpha)', aum: 'out at gate 4 (AUM)', pass: 'passes all four gates' };
+cv.addEventListener('pointermove', e => {
+  const b = stage.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
+  let best = null, bd = 1e9;
+  for (const d of drawList) { if (d.fa < 0.2 && d.sa < 0.2) continue; const dd = Math.hypot(d.vx - mx, d.vy - my), lim = Math.max(d.r + 4, 7); if (dd < lim && (dd < bd || (d.p && !(best && best.p)))) { best = d; bd = dd; } }
+  if (!best) { tip.hidden = true; return; }
+  const lines = [], add = (t, bold) => { const el = document.createElement(bold ? 'b' : 'div'); el.textContent = t; lines.push(el); };
+  add(fid(best.n), true);
+  if (best.p) { const p = best.p; add('US equity, ' + p.style); add('TER ' + p.ter.toFixed(2) + '%  Sharpe ' + (p.sh == null ? 'n/a' : p.sh.toFixed(2))); add('Alpha ' + sgn(p.xr) + 'pp  AUM ' + (p.aum == null ? 'n/a' : money(p.aum))); add(DROP[p.drop]); }
+  else { add(D.CL[best.ca] + ', ' + D.RG[best.rg]); add('raw label "' + D.AL[best.ra] + '"'); }
+  tip.replaceChildren(...lines); tip.hidden = false;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = clamp(mx + 16, 4, W - tw - 4) + 'px'; tip.style.top = clamp(my - th - 14, 4, H - th - 4) + 'px';
+});
+cv.addEventListener('pointerleave', () => { tip.hidden = true; });
+
+/* ---------- sandbox ---------- */
+const PRE = [{ ter: MT, sh: MS, xr: 0, aum: 100 }, { ter: 0.25, sh: 0.8, xr: 1, aum: 250 }, { ter: 0.4, sh: 0.4, xr: -1, aum: 50 }];
+const SL = { ter: $('#sTer'), sh: $('#sSh'), xr: $('#sXr'), aum: $('#sAum') };
+function sandOut() {
+  $('#oTer').textContent = sand.ter.toFixed(3) + '%'; $('#oSh').textContent = sand.sh.toFixed(2); $('#oXr').textContent = sgn(sand.xr, 1) + 'pp'; $('#oAum').textContent = money(sand.aum);
+  const ok = PE.filter(d => sandPass(d.p)).sort((a, b) => a.n - b.n);
+  $('#sIds').textContent = ok.length ? ok.map(d => fid(d.n)).join('  ') : 'none pass';
+  if (STEPS[cur].sand) { const b = $('#ro b'); if (b) b.textContent = ok.length; }
+}
+function setSand(v, live) {
+  Object.assign(sand, v); for (const k in SL) SL[k].value = sand[k];
+  document.querySelectorAll('[data-pre]').forEach(b => { const p = PRE[+b.dataset.pre]; b.setAttribute('aria-pressed', String(['ter', 'sh', 'xr', 'aum'].every(k => Math.abs(p[k] - sand[k]) < 1e-9))); });
+  sandOut();
+  if (live && STEPS[cur].sand) render(true, { dur: 420, spread: 160, quiet: true });
+}
+for (const k in SL) SL[k].addEventListener('input', () => setSand({ [k]: +SL[k].value }, true));
+document.querySelectorAll('[data-pre]').forEach(b => b.addEventListener('click', () => setSand(PRE[+b.dataset.pre], true)));
+setSand(PRE[0], false);
+
+/* ---------- boot ---------- */
+size();
+dots.forEach(d => { d.x = W / 2; d.y = H / 2; d.r = 0; d.fc = C.dust; d.sc = C.dust; d.to = { x: d.x, y: d.y, r: 0, s: 'dust' }; });
+const RO2 = new ResizeObserver(() => { const w = W, h = H; size(); if (Math.abs(W - w) > 1 || Math.abs(H - h) > 1) render(false); });
+RO2.observe(stage);
+const hi = STEPS.findIndex(s => '#' + s.k === location.hash);
+go(hi >= 0 ? hi : 0);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
