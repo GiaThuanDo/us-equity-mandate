@@ -107,7 +107,67 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:2px;b
 .ov .arc{fill:none;stroke:var(--go);stroke-width:3;stroke-linecap:round}
 .ov .warn{font:600 13px "JetBrains Mono",ui-monospace,monospace;fill:var(--warn)}
 #cols{display:none}
+.app header{transition:opacity .6s ease}
+.app.opening header .q,.app.opening header .chips{opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s linear .4s}
+header .q,header .chips{transition:opacity .8s ease .2s}
+.intro{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ix{position:absolute;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.ix.on{opacity:1;visibility:visible;transition:opacity .8s ease .45s,visibility 0s}
+.ix-title{left:max(24px,4vw);top:50%;transform:translateY(-50%);width:min(600px,48vw)}
+.ix-title h1{font-weight:600;font-size:clamp(42px,5.4vw,82px);line-height:1;letter-spacing:-.04em;margin:0 0 22px}
+.ix-title h1 span{color:var(--cy);text-shadow:0 0 40px rgba(77,225,255,.35)}
+.ix-title .sub{font-size:clamp(16px,1.45vw,20px);line-height:1.45;color:#c4cde0;margin:0 0 30px;max-width:28em}
+.ix-title .meta{font:500 13px "JetBrains Mono",ui-monospace,monospace;color:var(--mu);margin:0}
+.ix-title .meta kbd{font:inherit;color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:2px 7px;margin:0 2px}
+.ix-data{right:max(20px,3vw);top:118px;bottom:28px;width:min(600px,44vw);display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center}
+.grp,.fc{border:1px solid var(--ln);border-radius:14px;padding:13px 15px;background:rgba(12,18,34,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.grp h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 5px;font-weight:600;font-size:15px}
+.grp h3 span{font:500 13px "JetBrains Mono",ui-monospace,monospace;color:var(--cy)}
+.grp p{margin:0;font:400 13px/1.45 "JetBrains Mono",ui-monospace,monospace;color:#a9b4cc}
+.ix-q{left:50%;top:50%;transform:translate(-50%,-50%);width:min(1000px,82%);text-align:center}
+.ix-q p{margin:0;font-weight:500;font-size:clamp(26px,3.3vw,48px);line-height:1.2;letter-spacing:-.025em;text-wrap:balance}
+.ix-q b{font-weight:600;color:var(--cy)}
+.ix-q small{display:block;margin-top:26px;font:500 13px "JetBrains Mono",ui-monospace,monospace;color:var(--mu)}
+.ix-crit{left:340px;right:max(20px,3vw);top:50%;transform:translateY(-46%)}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:0}
+.pipe li{position:relative;display:flex;flex-direction:column;border:1px solid rgba(77,225,255,.35);border-radius:16px;padding:18px 16px;background:rgba(12,18,34,.78);box-shadow:inset 0 0 28px rgba(77,225,255,.06)}
+.pipe li:not(:last-child)::after{content:"";position:absolute;right:-15px;top:50%;width:14px;height:2px;background:var(--cy);box-shadow:0 0 8px var(--cy)}
+.pipe .peer{border-color:rgba(130,160,220,.3);box-shadow:none}
+.pipe em{font:500 13px "JetBrains Mono",ui-monospace,monospace;font-style:normal;color:var(--cy)}
+.pipe .peer em{color:var(--mu)}
+.pipe b{font-weight:600;font-size:17px;margin:6px 0 10px;line-height:1.2}
+.pipe code{font:500 14px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--tx)}
+.pipe span{margin-top:auto;padding-top:12px;font-size:13.5px;line-height:1.4;color:var(--mu)}
+.ix-feat{left:max(20px,3vw);right:max(20px,3vw);top:116px;bottom:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-content:center}
+.fc small{display:block;font:500 12.5px "JetBrains Mono",ui-monospace,monospace;color:var(--cy);margin-bottom:6px}
+.fc b{display:block;font-weight:600;font-size:15.5px;margin-bottom:6px}
+.fc code{display:block;font:400 13px/1.45 "JetBrains Mono",ui-monospace,monospace;color:#c4cde0}
+.prog button.s0{margin-left:7px}
+#sec{color:var(--tx);margin-right:10px}
+
 @media(max-width:700px){
+
+.ix-title{left:16px;right:16px;width:auto;top:auto;bottom:18px;transform:none}
+.ix-title h1{font-size:40px;margin-bottom:12px}
+.ix-title .sub{font-size:15px;margin-bottom:12px}
+.ix-data{left:12px;right:12px;width:auto;top:300px;bottom:10px;gap:6px;align-content:start;overflow:auto}
+.grp{padding:8px 10px;border-radius:10px}
+.grp h3{font-size:13px;margin-bottom:2px}
+.grp p{font-size:12px;line-height:1.35}
+.ix-q{width:88%}
+.ix-crit{left:12px;right:12px;top:132px;bottom:10px;transform:none;overflow:auto}
+.pipe{grid-template-columns:minmax(0,1fr);gap:8px}
+.pipe li{padding:10px 12px;border-radius:12px;display:grid;grid-template-columns:auto 1fr;column-gap:10px}
+.pipe li:not(:last-child)::after{display:none}
+.pipe b{margin:0;font-size:14px}
+.pipe code{grid-column:1/-1;font-size:12.5px}
+.pipe span{grid-column:1/-1;padding-top:2px;font-size:12px}
+.ix-feat{left:10px;right:10px;top:128px;bottom:8px;grid-template-columns:1fr 1fr;gap:6px;align-content:start;overflow:auto}
+.fc{padding:8px 10px;border-radius:10px}
+.fc b{font-size:13px;margin-bottom:3px}
+.fc code{font-size:11.5px;line-height:1.35}
+.fc small{font-size:11px;margin-bottom:2px}
+#sec{display:none}
 header{padding:12px 14px 10px;gap:8px}
 .q{font-size:14.5px;flex-basis:100%}
 .chips{flex-wrap:nowrap;overflow-x:auto;width:100%;gap:6px;scrollbar-width:none}
@@ -143,6 +203,48 @@ nav{padding:8px 10px;gap:6px}
 <svg id="bgv" class="ov" aria-hidden="true"></svg>
 <canvas id="cv" aria-label="Animated particle chart of 780 funds"></canvas>
 <svg id="ov" class="ov" aria-hidden="true"></svg>
+<div class="intro" id="intro">
+<section class="ix ix-title" data-k="title">
+<h1>The US Equity <span>Mandate Screen</span></h1>
+<p class="sub">780 mutual funds, four strict gates, and a close look at the few that make it through.</p>
+<p class="meta">Data analytics project &nbsp; press <kbd>→</kbd> to begin</p>
+</section>
+<section class="ix ix-data" data-k="dataset">
+<div class="grp"><h3>Identity <span>6</span></h3><p>name, fund ID, ISIN, inception year, domicile, share-class currency</p></div>
+<div class="grp"><h3>Classification <span>4</span></h3><p>asset class, region focus, investment style, SFDR article</p></div>
+<div class="grp"><h3>Size and cost <span>3</span></h3><p>AUM ($M), NAV per share, ongoing charge (TER %)</p></div>
+<div class="grp"><h3>Performance <span>4</span></h3><p>return 1Y, 3Y, 5Y; excess return vs benchmark 1Y</p></div>
+<div class="grp"><h3>Risk <span>3</span></h3><p>volatility 3Y, Sharpe ratio 3Y, max drawdown 5Y</p></div>
+<div class="grp"><h3>Investor flows <span>1</span></h3><p>net flows over 12 months ($M)</p></div>
+<div class="grp"><h3>Portfolio and team <span>4</span></h3><p>turnover, top-holding weight, cash weight, manager tenure</p></div>
+<div class="grp"><h3>Rating <span>1</span></h3><p>Morningstar stars</p></div>
+</section>
+<section class="ix ix-q" data-k="question">
+<p>If we build a strict discretionary mandate screen for <b>US equities</b>, which funds survive, and what distinguishes the <b>top picks</b>?</p>
+<small>the question this presentation answers</small>
+</section>
+<section class="ix ix-crit" data-k="criteria">
+<ol class="pipe">
+<li class="peer"><em>scope</em><b>Peer group</b><code>asset class = Equity<br>region = US</code><span>Every median is taken within this group.</span></li>
+<li><em>gate 1</em><b>Low cost</b><code>TER &lt; peer median</code><span>Pay less than the typical peer.</span></li>
+<li><em>gate 2</em><b>Risk-adjusted return</b><code>Sharpe 3Y &gt; peer median</code><span>More return for each unit of risk.</span></li>
+<li><em>gate 3</em><b>Active alpha</b><code>excess return 1Y &gt; 0%</code><span>Beat the benchmark last year.</span></li>
+<li><em>gate 4</em><b>Liquidity</b><code>AUM ≥ $100M</code><span>Big enough for institutional money.</span></li>
+</ol>
+</section>
+<section class="ix ix-feat" data-k="features">
+<div class="fc"><small>cleaning</small><b>Clean labels</b><code>8 asset-class and 9 region spellings → 5 and 5</code></div>
+<div class="fc"><small>cleaning</small><b>Numeric parsing</b><code>strip % from 1,131 cells; a blank fails its gate</code></div>
+<div class="fc"><small>screening</small><b>Peer medians</b><code>TER and Sharpe medians within the 42 US equity funds</code></div>
+<div class="fc"><small>screening</small><b>Screen score</b><code>mean peer percentile of fee, Sharpe and alpha</code></div>
+<div class="fc"><small>screening</small><b>Headroom</b><code>(value − hurdle) ÷ peer standard deviation</code></div>
+<div class="fc"><small>screening</small><b>Stress test</b><code>16 versions: alpha 0–2 pp × AUM $50–500M</code></div>
+<div class="fc"><small>return lens</small><b>Return ÷ drawdown</b><code>return 5Y ÷ |max drawdown 5Y|</code></div>
+<div class="fc"><small>due diligence</small><b>Organic growth</b><code>flows ÷ starting assets, start = (AUM − flows) ÷ (1 + return 1Y)</code></div>
+<div class="fc"><small>due diligence</small><b>Computed Sharpe</b><code>(return 3Y − 2%) ÷ volatility 3Y; checked over a 0–5% risk-free range</code></div>
+<div class="fc"><small>due diligence</small><b>Data checks</b><code>7 pass/fail tests per survivor, from Sharpe match to manager tenure</code></div>
+</section>
+</div>
 <div class="hud"><h2 id="hd" aria-live="polite"></h2><div id="ro"></div></div>
 <div id="sp" hidden>
 <div class="pre" role="group" aria-label="Presets"><button type="button" data-pre="0" aria-pressed="true">Mandate</button><button type="button" data-pre="1" aria-pressed="false">Stricter</button><button type="button" data-pre="2" aria-pressed="false">Looser</button></div>
@@ -736,39 +838,99 @@ function robust(L) {
   s += lrow(it.map(o => ({ x: o.x, y: o.y, r: o.r, t1: fid(o.d.n), t2: o.d.p.var + '/16', cls: isSv(o.d) ? 'idg' : 'id' })), Math.max(P.y0 + 50, top - 54), L.nar ? 66 : 84, X(0.6), P.x1);
   return s;
 }
+
+/* ---------- intro layouts ---------- */
+const hsh = (n, k) => (((n + 1) * k) % 1009) / 1009;
+const CAO = { 1: 0, 0: 1, 2: 2, 3: 3, 4: 4 };
+function galaxy(L, c0x, c0y, R, spin) {
+  const c = R / Math.sqrt(780), r = Math.max(1.3, c * 0.42);
+  ORDER.forEach((d, i) => { const rr = c * Math.sqrt(i + 0.5), th = i * GA; put(d, c0x + rr * Math.cos(th), c0y + rr * Math.sin(th), d.ca === 1 ? r * 1.05 : r, d.ca === 1 ? 'ink' : 'dust'); });
+  if (spin) SPIN = { cx: c0x, cy: c0y };
+}
+function titleL(L) {
+  if (L.nar) galaxy(L, L.W / 2, L.H * 0.34, Math.min(L.W * 0.44, L.H * 0.3), true);
+  else galaxy(L, L.W * 0.7, L.H / 2, Math.min(L.W * 0.27, (L.H - 60) * 0.46), true);
+  return '';
+}
+function datasetL(L) {
+  const x0 = L.nar ? 16 : L.m.l - 50, x1 = L.nar ? L.W - 16 : L.W * 0.5, y0 = L.m.t + (L.nar ? -2 : 24), y1 = L.nar ? 270 : L.H - 64, w = x1 - x0, h = y1 - y0;
+  const cols = Math.max(10, Math.round(Math.sqrt(780 * w / h))), rows = Math.ceil(780 / cols), cell = Math.min(w / cols, h / rows), r = cell * 0.3;
+  const gx = x0 + (w - cols * cell) / 2 + cell / 2, gy = y0 + (h - rows * cell) / 2 + cell / 2;
+  const list = dots.slice().sort((a, b) => CAO[a.ca] - CAO[b.ca] || a.n - b.n);
+  list.forEach((d, i) => put(d, gx + (i % cols) * cell, gy + Math.floor(i / cols) * cell, r, d.ca === 1 ? 'ink' : 'muted'));
+  const by = gy + rows * cell + 4;
+  return L.nar ? '' : `<text class="t" x="${gx - cell / 2}" y="${by + 16}">1 dot = 1 fund (one row of the file)</text><text class="t" x="${gx - cell / 2 + cols * cell}" y="${by + 16}" text-anchor="end" style="fill:#4de1ff">cyan = equity</text>`;
+}
+function orbitL(L) {
+  const c0x = L.W / 2, c0y = L.H / 2, rx = L.W * (L.nar ? 0.47 : 0.45), ry = L.H * (L.nar ? 0.44 : 0.4);
+  dots.forEach((d, i) => { const a = i * GA, k = 0.84 + hsh(d.n, 7919) * 0.26; put(d, c0x + Math.cos(a) * rx * k, c0y + Math.sin(a) * ry * k, d.p ? 2 : 1.3, d.p ? 'ink' : 'dust'); });
+  return '';
+}
+function criteriaL(L) {
+  if (L.nar) { dots.forEach(d => put(d, 8 + hsh(d.n, 4111) * (L.W - 16), L.m.t + hsh(d.n, 7907) * (L.H - L.m.t - 8), 1.1, d.p ? 'ink' : 'dust')); return ''; }
+  const R = Math.min(140, L.H * 0.22), c0x = L.m.l + 90, c0y = L.H / 2 + 6, c = R / Math.sqrt(780), r = Math.max(1.3, c * 0.42);
+  ORDER.forEach((d, i) => { const rr = c * Math.sqrt(i + 0.5), th = i * GA; put(d, c0x + rr * Math.cos(th), c0y + rr * Math.sin(th), d.p ? r * 1.2 : r, d.p ? 'ink' : 'dust'); });
+  return `<text class="id" x="${c0x}" y="${c0y + R + 30}" text-anchor="middle">780 funds</text><text class="t" x="${c0x}" y="${c0y + R + 48}" text-anchor="middle" style="fill:#4de1ff">42 US equity in cyan</text><path class="ld" d="M${c0x + R + 12} ${c0y}H${c0x + R + 50}" style="stroke:#4de1ff"/>`;
+}
+function featuresL(L) {
+  dots.forEach(d => put(d, 6 + hsh(d.n, 4111) * (L.W - 12), L.m.t - 10 + hsh(d.n, 7907) * (L.H - L.m.t + 4), d.p ? 1.5 : 1.1, d.p ? 'ink' : 'dust'));
+  return '';
+}
+const ROAD = [['Clean', 'fix the data'], ['Peer group', '42 US equity funds'], ['Four gates', '42 → 5 survivors'], ['Rank and stress', 'score, margins, 16 tests'], ['Return lens', 'return vs drawdown'], ['Due diligence', 'flows, Sharpe, data checks'], ['Verdict', 'a shortlist']];
+function roadmapL(L) {
+  let s = '';
+  if (!L.nar) {
+    const x0 = L.m.l, x1 = L.W - L.m.r, ty = L.H * 0.56, n = ROAD.length, step = (x1 - x0) / (n - 1);
+    dots.forEach((d, i) => put(d, x0 + (i / 780) * (x1 - x0), ty + (hsh(d.n, 7907) - 0.5) * 30, d.p ? 1.8 : 1.2, d.p ? 'ink' : 'dust'));
+    s += `<line x1="${x0}" x2="${x1}" y1="${ty}" y2="${ty}" stroke="rgba(77,225,255,.5)" stroke-width="2" filter="url(#gl)"/>`;
+    ROAD.forEach(([a, b], i) => { const x = x0 + step * i, an = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'; s += `<circle cx="${x}" cy="${ty}" r="9" fill="#05070d" stroke="#4de1ff" stroke-width="2" filter="url(#gl)"/><circle cx="${x}" cy="${ty}" r="3.5" fill="#4de1ff"/><text class="t" x="${x}" y="${ty - 56}" text-anchor="${an}" style="fill:#4de1ff">${i + 1}</text><text class="lb" x="${x}" y="${ty - 34}" text-anchor="${an}" style="font-size:17px">${esc(a)}</text><text class="t" x="${x}" y="${ty + 42}" text-anchor="${an}">${esc(b)}</text>`; });
+  } else {
+    const x = 34, y0 = L.m.t + 10, y1 = L.H - 30, n = ROAD.length, step = (y1 - y0) / (n - 1);
+    dots.forEach((d, i) => put(d, x + (hsh(d.n, 7907) - 0.5) * 22, y0 + (i / 780) * (y1 - y0), d.p ? 1.6 : 1.1, d.p ? 'ink' : 'dust'));
+    s += `<line x1="${x}" x2="${x}" y1="${y0}" y2="${y1}" stroke="rgba(77,225,255,.5)" stroke-width="2"/>`;
+    ROAD.forEach(([a, b], i) => { const y = y0 + step * i; s += `<circle cx="${x}" cy="${y}" r="8" fill="#05070d" stroke="#4de1ff" stroke-width="2"/><text class="lb" x="${x + 24}" y="${y - 2}" style="font-size:15px">${i + 1}  ${esc(a)}</text><text class="t" x="${x + 24}" y="${y + 16}">${esc(b)}</text>`; });
+  }
+  return s;
+}
+
 /* ---------- steps ---------- */
 const RO = (...a) => a.map(([v, l, c]) => ({ v, l, c }));
 const STEPS = [
-  { k: 'cover', hd: '780 funds. 5 survive.', ro: [], lay: L => field(L, false), note: 'Mandate: TER below the peer median, 3-year Sharpe above the peer median, 1-year excess return above 0%, AUM of at least $100M. Each particle is one fund; the cyan core holds the 173 equity funds.' },
-  { k: 'spellings', hd: 'One asset class, three spellings', ro: RO(['1,131', '% signs stripped', 'mu'], ['324', 'blank cells', 'mu']), lay: L => cleaning(L, 0), note: '8 asset-class spellings for 5 classes and 9 region spellings for 5 regions. 1,131 numbers carry a stray % sign, 324 numeric cells are blank, 22 fund IDs are missing and were recovered from the fund name.' },
-  { k: 'cleaned', hd: 'Cleaned: 5 classes', ro: RO(['5 × 5', 'classes × regions', 'cy'], ['3 of 5', 'survivors lost if skipped', 'mu']), lay: L => cleaning(L, 1), note: 'Labels lower-cased and mapped to one name; % signs stripped before parsing; ratings converted to star counts. Skipping this matters: a case-sensitive filter for "Equity" finds only 23 of the 42 peers (missing FND0214 and FND0667), and FND0754’s TER stored as "0.24%" reads as blank, so the raw screen keeps only FND0195 and FND0432. A blank fails its gate, but every fund with a blank also fails another gate, so blanks never change the result.' },
-  { k: 'peers', hd: '42 US equity peers', ro: RO(['0.295%', 'median TER', 'cy'], ['0.59', 'median Sharpe', 'cy']), lay: matrix, note: '173 equity funds and 183 US funds overlap in 42 peers. Both mandate medians are computed on these 42: TER across 42 funds, Sharpe across 41 (FND0208 reports none). Share classes are in four currencies (EUR 18, USD 12, JPY 7, GBP 5), so raw returns are only roughly comparable.' },
-  { k: 'fees-vs-sharpe', hd: 'Fees don’t buy Sharpe', ro: RO([`r = ${MINUS}0.01`, '41 peers', 'cy']), lay: L => scat1(L, 'all'), note: 'Fee and 3-year Sharpe are uncorrelated across the 41 peers that report both. Quadrants: cheap and efficient 12, cheap and weak 9, dear and efficient 8, dear and weak 12. The mandate wants the top-left.' },
-  { k: 'gate-1', hd: 'Gate 1: fee', ro: RO(['21', 'of 42 left', 'cy']), lay: L => scat1(L, 'fee'), beam: true, note: 'Fees run from 0.07% to 1.35%. Gate 1 removes 21 funds, more than the other three gates combined.' },
-  { k: 'gate-2', hd: 'Gate 2: Sharpe', ro: RO(['12', 'left', 'cy']), lay: L => scat1(L, 'sharpe'), beam: true, note: '9 of the 21 cheap funds have a 3-year Sharpe at or below 0.59.' },
-  { k: 'gate-3', hd: 'Gate 3: alpha', ro: RO(['8', 'left', 'cy']), lay: L => scat2(L, 'alpha'), beam: true, note: 'Out: FND0153 (−2.08 pp), FND0156 (−5.63), FND0365 (−1.20), FND0638 (−0.59). Faint rings are funds already out at gates 1 and 2.' },
-  { k: 'gate-4', hd: 'Gate 4: size', ro: RO(['5', 'survive', 'go']), lay: L => scat2(L, 'aum'), beam: true, note: 'Too small for an institutional ticket: FND0547 ($66M), FND0160 ($24M), FND0190 ($6M).' },
-  { k: 'funnel', hd: 'Fees do most of the cutting', ro: RO(['12%', 'of peers survive', 'go']), lay: funnel, note: '42 → 21 → 12 → 8 → 5. That is 12% of the peer group and 0.6% of the 780-fund file.' },
-  { k: 'ranking', hd: 'On paper, FND0214 ranks first', ro: [], lay: ranked, note: 'Screen score = mean peer percentile on fee (cheaper ranks higher), Sharpe and alpha. AUM is a floor, so it is not scored. The score takes the reported numbers at face value; the due-diligence scenes test them.' },
-  { k: 'headroom', hd: 'Three pass by a hair', ro: [], lay: headroom, note: 'Bars show the margin over each hurdle in peer standard deviations; orange marks a margin under 0.25. FND0432 beats its benchmark by 0.03 pp, FND0195 clears the Sharpe median by 0.05, FND0754 sits $53M above the size floor.' },
-  { k: 'stress-test', hd: 'Two survive every stress test', ro: RO(['16/16', 'FND0214, FND0195', 'go']), lay: robust, note: '16 versions: alpha hurdle 0, 0.5, 1 or 2 pp × AUM floor $50M, $100M, $250M or $500M. FND0667 fails only at 2 pp (it has 1.99); FND0754 needs a floor under $250M; FND0432 needs the hurdle at 0. FND0547 ($66M) joins at a $50M floor.' },
-  { k: 'horizons', hd: 'Two made money on every horizon', ro: RO(['2/5', 'positive 1, 3 and 5Y', 'go']), lay: horizons, note: 'Annualised returns. FND0195: +30.8%, +6.4%, +16.7%. FND0432: +21.7%, +7.5%, +6.8%. FND0214 (−2.2%), FND0754 (−1.0%) and FND0667 (−7.0%) lost money over 5 years; FND0754 also lost 10.9% over 1 year and reports no 3-year return. Peer medians: 9.5%, 6.0%, 8.1%.' },
-  { k: 'return-drawdown', hd: 'Return per unit of drawdown', ro: RO(['0.73', 'FND0195', 'go'], ['0.42', 'peer median', 'cy']), lay: L => retdd(L, 'base'), note: 'Return ÷ drawdown = 5-year annualised return ÷ |5-year max drawdown|, a Calmar-style ratio. FND0195 0.73, FND0432 0.49, FND0754 −0.05, FND0214 −0.14. FND0667’s −2.8% drawdown cannot be right next to 20.5% volatility; FND0094 and FND0591 show −2.00%, a floor value that appears 24 times in the file.' },
-  { k: 'best-returns', hd: 'The best returns fail the mandate', ro: RO(['20–22%', 'top 5Y returns, all out', 'cy']), lay: L => retdd(L, 'best'), note: 'The four best 5-year returns in the peer group (20.1–21.9% a year) all fail: FND0414 and FND0367 on fees (0.59%, 1.35%), FND0298 on fees (0.30%, just over the 0.295% median) and FND0365 on 1-year alpha (−1.20 pp). The mandate is a cost-and-efficiency screen, not a return screen.' },
-  { k: 'return-gate', hd: 'Add a return gate: two remain', ro: RO(['2', 'FND0195, FND0432', 'go']), lay: L => retdd(L, 'gate'), note: 'Proposed fifth gate: return ÷ drawdown above the peer median of 0.42. Only FND0195 (0.73) and FND0432 (0.49) pass; the other three survivors have negative 5-year returns.' },
-  { k: 'organic-flows', hd: 'Three survivors lost 15–\u206031% of assets', ro: RO(['−18%', 'survivors', 'go'], ['−0.2%', 'others', 'mu']), lay: flows, note: 'Organic growth = 12-month net flows ÷ starting assets, with starting assets = (AUM − flows) ÷ (1 + 1-year return). Dollar flows alone overstate big funds. FND0195 −31%, FND0667 −21%, FND0432 −15%, FND0214 −1%. FND0754 is in the data-error column: it reports +$269M of inflows but is worth only $153M now after a −10.9% year, which means it would have started the year with −$129M. That cannot happen, so its flow or AUM figure is wrong; 5 of 36 peers fail this check. Survivors vs others is not significant (p = 0.24).' },
-  { k: 'traits', hd: 'Outside the gates, nothing differs reliably', ro: RO(['1/11', 'p < 0.05', 'mu'], ['0/11', 'after correction', 'mu']), lay: board, note: 'Each panel is one survivor; the dot is its percentile among the 42 peers and the grey band is where the middle half of the other 37 sit. Mann–Whitney tests, 5 survivors vs 37 other peers, on 11 traits the mandate does not screen. Only top-holding weight differs at p < 0.05 (p = 0.045), and nothing survives a Bonferroni correction (p < 0.0045). Lower turnover (30% vs 54%) is a tendency, not a finding (p = 0.18).' },
-  { k: 'sharpe-check', hd: 'Reported Sharpe rarely matches returns', ro: RO(['7/36', 'reconcile', 'mu']), lay: L => shcheck(L, 'check'), note: 'Each line spans the Sharpe a fund’s own 3-year return and volatility imply for any risk-free rate from 0% to 5%; the dot marks 2%. Only 7 of 36 reported ratios fall inside their range (correlation 0.31). FND0432 reconciles. FND0195 reports 0.64 against at most 0.34, FND0214 0.92 against at most 0.27, FND0667 0.88 against at most 0.58. FND0754 has no 3-year return.' },
-  { k: 'sharpe-rescreen', hd: 'Recompute Sharpe: 2 of 5 still pass', ro: RO(['2/5', 'FND0432, FND0667', 'go']), lay: L => shcheck(L, 'rescreen'), note: 'With the computed ratio in gate 2 (peer median 0.30), the survivors are FND0428, FND0432, FND0667 and FND0700. Only FND0432 and FND0667 pass both versions. Separately, implied 1-year benchmark returns (return − alpha) range from −29% to +37% across peers, so the alpha figures are not comparable either.' },
-  { k: 'due-diligence', hd: 'FND0432 has the cleanest record', ro: RO(['5/7', 'checks passed', 'go']), lay: ddMatrix, note: 'Checks: Sharpe reconciles; positive 1-, 3- and 5-year returns; drawdown at least half of volatility; launched by 2021 if it reports a 5-year return; organic growth within ±20% and possible; manager tenure of at least 3 years (the length of the Sharpe record); every hurdle cleared by at least 0.25 peer standard deviations. FND0432’s launch year is missing. FND0214 launched in 2022 yet reports a 5-year return, and its manager has 0.2 years’ tenure.' },
-  { k: 'sandbox', hd: 'Set your own mandate', ro: RO(['5', 'pass', 'go']), lay: L => scat1(L, 'sand'), sand: true, note: 'Same rules as the mandate. Stricter: TER 0.25%, Sharpe 0.80, alpha 1 pp, AUM $250M. Looser: 0.40%, 0.40, −1 pp, $50M.' },
-  { k: 'answer', hd: 'Shortlist FND0432 and FND0195', ro: RO(['2', 'of 5 survivors', 'go']), lay: answer, note: 'FND0432: cleanest record, lowest volatility (5.9%), positive on every horizon, Sharpe reconciles; its +0.03 pp alpha is effectively zero, so treat it as a low-cost core holding. FND0195: best returns (+30.8% 1Y, +16.7% 5Y), cheapest (0.14%), +6.1 pp alpha; investigate the 31% redemption and the Sharpe mismatch before sizing. Hold FND0214, FND0667 and FND0754 until their numbers reconcile.' }
+  { k: 'title', sec: 'Intro', hd: '', ro: [], pre: true, lay: titleL, note: 'We take a raw file of 780 mutual funds and ask which US equity funds would pass a strict, rules-based mandate, then test whether the answer holds up.' },
+  { k: 'dataset', sec: 'Intro', hd: 'The dataset', ro: RO(['780', 'funds', 'cy'], ['26', 'fields', 'cy']), pre: true, lay: datasetL, note: 'One row per mutual fund, 26 fields in eight groups. The file is raw: labels are spelled several ways, numbers carry stray % signs and some cells are blank, so it needs cleaning before any screen.' },
+  { k: 'question', sec: 'Intro', hd: '', ro: [], pre: true, lay: orbitL, note: 'The question: if we build a strict discretionary mandate screen for US equities, which funds survive, and what distinguishes the top picks?' },
+  { k: 'criteria', sec: 'Intro', hd: 'The mandate', ro: RO(['4', 'gates, all must pass', 'cy']), lay: criteriaL, note: 'First the peer group: equity funds focused on the US. TER and Sharpe medians are computed inside that group. Then four gates in order: cost, risk-adjusted return, alpha and size. A fund has to pass all four.' },
+  { k: 'features', sec: 'Intro', hd: 'Features we built', ro: RO(['10', 'derived metrics', 'cy']), lay: featuresL, note: 'Beyond the four mandate fields, we engineered these metrics so we could test the result, not just produce it: ranking, margins, a stress test, a return lens and due-diligence checks.' },
+  { k: 'roadmap', sec: 'Intro', hd: 'How we answer it', ro: [], lay: roadmapL, note: 'Seven stages, in the order of the presentation.' },
+  { k: 'spellings', sec: 'Clean', hd: 'One asset class, three spellings', ro: RO(['1,131', '% signs stripped', 'mu'], ['324', 'blank cells', 'mu']), lay: L => cleaning(L, 0), note: '8 asset-class spellings for 5 classes and 9 region spellings for 5 regions. 1,131 numbers carry a stray % sign, 324 numeric cells are blank, 22 fund IDs are missing and were recovered from the fund name.' },
+  { k: 'cleaned', sec: 'Clean', hd: 'Cleaned: 5 classes', ro: RO(['5 × 5', 'classes × regions', 'cy'], ['3 of 5', 'survivors lost if skipped', 'mu']), lay: L => cleaning(L, 1), note: 'Labels lower-cased and mapped to one name; % signs stripped before parsing; ratings converted to star counts. Skipping this matters: a case-sensitive filter for "Equity" finds only 23 of the 42 peers (missing FND0214 and FND0667), and FND0754’s TER stored as "0.24%" reads as blank, so the raw screen keeps only FND0195 and FND0432. A blank fails its gate, but every fund with a blank also fails another gate, so blanks never change the result.' },
+  { k: 'peers', sec: 'Peer group', hd: '42 US equity peers', ro: RO(['0.295%', 'median TER', 'cy'], ['0.59', 'median Sharpe', 'cy']), lay: matrix, note: '173 equity funds and 183 US funds overlap in 42 peers. Both mandate medians are computed on these 42: TER across 42 funds, Sharpe across 41 (FND0208 reports none). Share classes are in four currencies (EUR 18, USD 12, JPY 7, GBP 5), so raw returns are only roughly comparable.' },
+  { k: 'fees-vs-sharpe', sec: 'Four gates', hd: 'Fees don’t buy Sharpe', ro: RO([`r = ${MINUS}0.01`, '41 peers', 'cy']), lay: L => scat1(L, 'all'), note: 'Fee and 3-year Sharpe are uncorrelated across the 41 peers that report both. Quadrants: cheap and efficient 12, cheap and weak 9, dear and efficient 8, dear and weak 12. The mandate wants the top-left.' },
+  { k: 'gate-1', sec: 'Four gates', hd: 'Gate 1: fee', ro: RO(['21', 'of 42 left', 'cy']), lay: L => scat1(L, 'fee'), beam: true, note: 'Fees run from 0.07% to 1.35%. Gate 1 removes 21 funds, more than the other three gates combined.' },
+  { k: 'gate-2', sec: 'Four gates', hd: 'Gate 2: Sharpe', ro: RO(['12', 'left', 'cy']), lay: L => scat1(L, 'sharpe'), beam: true, note: '9 of the 21 cheap funds have a 3-year Sharpe at or below 0.59.' },
+  { k: 'gate-3', sec: 'Four gates', hd: 'Gate 3: alpha', ro: RO(['8', 'left', 'cy']), lay: L => scat2(L, 'alpha'), beam: true, note: 'Out: FND0153 (−2.08 pp), FND0156 (−5.63), FND0365 (−1.20), FND0638 (−0.59). Faint rings are funds already out at gates 1 and 2.' },
+  { k: 'gate-4', sec: 'Four gates', hd: 'Gate 4: size', ro: RO(['5', 'survive', 'go']), lay: L => scat2(L, 'aum'), beam: true, note: 'Too small for an institutional ticket: FND0547 ($66M), FND0160 ($24M), FND0190 ($6M).' },
+  { k: 'funnel', sec: 'Four gates', hd: 'Fees do most of the cutting', ro: RO(['12%', 'of peers survive', 'go']), lay: funnel, note: '42 → 21 → 12 → 8 → 5. That is 12% of the peer group and 0.6% of the 780-fund file.' },
+  { k: 'ranking', sec: 'Rank and stress', hd: 'On paper, FND0214 ranks first', ro: [], lay: ranked, note: 'Screen score = mean peer percentile on fee (cheaper ranks higher), Sharpe and alpha. AUM is a floor, so it is not scored. The score takes the reported numbers at face value; the due-diligence scenes test them.' },
+  { k: 'headroom', sec: 'Rank and stress', hd: 'Three pass by a hair', ro: [], lay: headroom, note: 'Bars show the margin over each hurdle in peer standard deviations; orange marks a margin under 0.25. FND0432 beats its benchmark by 0.03 pp, FND0195 clears the Sharpe median by 0.05, FND0754 sits $53M above the size floor.' },
+  { k: 'stress-test', sec: 'Rank and stress', hd: 'Two survive every stress test', ro: RO(['16/16', 'FND0214, FND0195', 'go']), lay: robust, note: '16 versions: alpha hurdle 0, 0.5, 1 or 2 pp × AUM floor $50M, $100M, $250M or $500M. FND0667 fails only at 2 pp (it has 1.99); FND0754 needs a floor under $250M; FND0432 needs the hurdle at 0. FND0547 ($66M) joins at a $50M floor.' },
+  { k: 'horizons', sec: 'Return lens', hd: 'Two made money on every horizon', ro: RO(['2/5', 'positive 1, 3 and 5Y', 'go']), lay: horizons, note: 'Annualised returns. FND0195: +30.8%, +6.4%, +16.7%. FND0432: +21.7%, +7.5%, +6.8%. FND0214 (−2.2%), FND0754 (−1.0%) and FND0667 (−7.0%) lost money over 5 years; FND0754 also lost 10.9% over 1 year and reports no 3-year return. Peer medians: 9.5%, 6.0%, 8.1%.' },
+  { k: 'return-drawdown', sec: 'Return lens', hd: 'Return per unit of drawdown', ro: RO(['0.73', 'FND0195', 'go'], ['0.42', 'peer median', 'cy']), lay: L => retdd(L, 'base'), note: 'Return ÷ drawdown = 5-year annualised return ÷ |5-year max drawdown|, a Calmar-style ratio. FND0195 0.73, FND0432 0.49, FND0754 −0.05, FND0214 −0.14. FND0667’s −2.8% drawdown cannot be right next to 20.5% volatility; FND0094 and FND0591 show −2.00%, a floor value that appears 24 times in the file.' },
+  { k: 'best-returns', sec: 'Return lens', hd: 'The best returns fail the mandate', ro: RO(['20–22%', 'top 5Y returns, all out', 'cy']), lay: L => retdd(L, 'best'), note: 'The four best 5-year returns in the peer group (20.1–21.9% a year) all fail: FND0414 and FND0367 on fees (0.59%, 1.35%), FND0298 on fees (0.30%, just over the 0.295% median) and FND0365 on 1-year alpha (−1.20 pp). The mandate is a cost-and-efficiency screen, not a return screen.' },
+  { k: 'return-gate', sec: 'Return lens', hd: 'Add a return gate: two remain', ro: RO(['2', 'FND0195, FND0432', 'go']), lay: L => retdd(L, 'gate'), note: 'Proposed fifth gate: return ÷ drawdown above the peer median of 0.42. Only FND0195 (0.73) and FND0432 (0.49) pass; the other three survivors have negative 5-year returns.' },
+  { k: 'organic-flows', sec: 'Due diligence', hd: 'Three survivors lost 15–\u206031% of assets', ro: RO(['−18%', 'survivors', 'go'], ['−0.2%', 'others', 'mu']), lay: flows, note: 'Organic growth = 12-month net flows ÷ starting assets, with starting assets = (AUM − flows) ÷ (1 + 1-year return). Dollar flows alone overstate big funds. FND0195 −31%, FND0667 −21%, FND0432 −15%, FND0214 −1%. FND0754 is in the data-error column: it reports +$269M of inflows but is worth only $153M now after a −10.9% year, which means it would have started the year with −$129M. That cannot happen, so its flow or AUM figure is wrong; 5 of 36 peers fail this check. Survivors vs others is not significant (p = 0.24).' },
+  { k: 'traits', sec: 'Due diligence', hd: 'Outside the gates, nothing differs reliably', ro: RO(['1/11', 'p < 0.05', 'mu'], ['0/11', 'after correction', 'mu']), lay: board, note: 'Each panel is one survivor; the dot is its percentile among the 42 peers and the grey band is where the middle half of the other 37 sit. Mann–Whitney tests, 5 survivors vs 37 other peers, on 11 traits the mandate does not screen. Only top-holding weight differs at p < 0.05 (p = 0.045), and nothing survives a Bonferroni correction (p < 0.0045). Lower turnover (30% vs 54%) is a tendency, not a finding (p = 0.18).' },
+  { k: 'sharpe-check', sec: 'Due diligence', hd: 'Reported Sharpe rarely matches returns', ro: RO(['7/36', 'reconcile', 'mu']), lay: L => shcheck(L, 'check'), note: 'Each line spans the Sharpe a fund’s own 3-year return and volatility imply for any risk-free rate from 0% to 5%; the dot marks 2%. Only 7 of 36 reported ratios fall inside their range (correlation 0.31). FND0432 reconciles. FND0195 reports 0.64 against at most 0.34, FND0214 0.92 against at most 0.27, FND0667 0.88 against at most 0.58. FND0754 has no 3-year return.' },
+  { k: 'sharpe-rescreen', sec: 'Due diligence', hd: 'Recompute Sharpe: 2 of 5 still pass', ro: RO(['2/5', 'FND0432, FND0667', 'go']), lay: L => shcheck(L, 'rescreen'), note: 'With the computed ratio in gate 2 (peer median 0.30), the survivors are FND0428, FND0432, FND0667 and FND0700. Only FND0432 and FND0667 pass both versions. Separately, implied 1-year benchmark returns (return − alpha) range from −29% to +37% across peers, so the alpha figures are not comparable either.' },
+  { k: 'due-diligence', sec: 'Due diligence', hd: 'FND0432 has the cleanest record', ro: RO(['5/7', 'checks passed', 'go']), lay: ddMatrix, note: 'Checks: Sharpe reconciles; positive 1-, 3- and 5-year returns; drawdown at least half of volatility; launched by 2021 if it reports a 5-year return; organic growth within ±20% and possible; manager tenure of at least 3 years (the length of the Sharpe record); every hurdle cleared by at least 0.25 peer standard deviations. FND0432’s launch year is missing. FND0214 launched in 2022 yet reports a 5-year return, and its manager has 0.2 years’ tenure.' },
+  { k: 'sandbox', sec: 'Verdict', hd: 'Set your own mandate', ro: RO(['5', 'pass', 'go']), lay: L => scat1(L, 'sand'), sand: true, note: 'Same rules as the mandate. Stricter: TER 0.25%, Sharpe 0.80, alpha 1 pp, AUM $250M. Looser: 0.40%, 0.40, −1 pp, $50M.' },
+  { k: 'answer', sec: 'Verdict', hd: 'Shortlist FND0432 and FND0195', ro: RO(['2', 'of 5 survivors', 'go']), lay: answer, note: 'FND0432: cleanest record, lowest volatility (5.9%), positive on every horizon, Sharpe reconciles; its +0.03 pp alpha is effectively zero, so treat it as a low-cost core holding. FND0195: best returns (+30.8% 1Y, +16.7% 5Y), cheapest (0.14%), +6.1 pp alpha; investigate the 31% redemption and the Sharpe mismatch before sizing. Hold FND0214, FND0667 and FND0754 until their numbers reconcile.' }
 ];
 
 /* ---------- render & navigation ---------- */
 let cur = 0, lastCur = -1, first = true, notesOn = false;
 const prog = $('#prog'), chips = [...document.querySelectorAll('#chips li')], GATEN = [21, 12, 8, 5, 2];
-prog.innerHTML = STEPS.map((s, i) => `<button type="button" aria-label="${esc(s.hd)}" title="${esc(s.hd)}" data-i="${i}"></button>`).join('');
+prog.innerHTML = STEPS.map((s, i) => `<button type="button" class="${i && STEPS[i - 1].sec !== s.sec ? 's0' : ''}" aria-label="${esc(s.sec + ': ' + (s.hd || s.k))}" title="${esc(s.sec + ': ' + (s.hd || s.k))}" data-i="${i}"></button>`).join('');
 function render(animate, o = {}) {
   BG = ''; BEAM = null; SPIN = null;
   const st = STEPS[cur], L = geo(st.sand && W >= 700 ? 330 : 0);
@@ -790,15 +952,17 @@ function render(animate, o = {}) {
 const sameChart = (a, b) => { const g = k => ({ 'fees-vs-sharpe': 1, 'gate-1': 1, 'gate-2': 1, 'gate-3': 2, 'gate-4': 2, 'return-drawdown': 4, 'best-returns': 4, 'return-gate': 4, 'sharpe-check': 5, 'sharpe-rescreen': 5 })[k]; return g(STEPS[a].k) && g(STEPS[a].k) === g(STEPS[b].k); };
 function hud() {
   const st = STEPS[cur], hd = $('#hd');
-  hd.textContent = st.hd; hd.classList.remove('in'); void hd.offsetWidth; hd.classList.add('in');
+  hd.textContent = st.hd; hd.hidden = !st.hd; hd.classList.remove('in'); void hd.offsetWidth; hd.classList.add('in');
   const ro = $('#ro'); ro.replaceChildren(...st.ro.map(x => { const d = document.createElement('div'); d.className = x.c; const b = document.createElement('b'); b.textContent = x.v; const s = document.createElement('span'); s.textContent = x.l; d.append(b, s); return d; }));
   if (st.sand) sandOut();
   ro.querySelectorAll('b').forEach(b => countUp(b));
   $('#notesTx').textContent = st.note; $('#notes').hidden = !notesOn; $('#sp').hidden = !st.sand;
-  const rg = STEPS.findIndex(x => x.k === 'return-gate');
-  chips.forEach((c, g) => { const at = g < 4 ? 5 + g : rg, lit = cur >= at, now = cur === at; c.classList.toggle('lit', lit); c.classList.toggle('now', now); c.querySelector('b').textContent = lit ? GATEN[g] : ''; });
+  const GI = ['gate-1', 'gate-2', 'gate-3', 'gate-4', 'return-gate'].map(k => STEPS.findIndex(x => x.k === k));
+  chips.forEach((c, g) => { const at = GI[g], lit = cur >= at, now = cur === at; c.classList.toggle('lit', lit); c.classList.toggle('now', now); c.querySelector('b').textContent = lit ? GATEN[g] : ''; });
   [...prog.children].forEach((b, i) => { b.classList.toggle('cur', i === cur); b.classList.toggle('done', i < cur); if (i === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
-  $('#ctr').textContent = String(cur + 1).padStart(2, '0') + ' / ' + STEPS.length;
+  $('#ctr').innerHTML = `<span id="sec">${esc(st.sec)}</span>` + String(cur + 1).padStart(2, '0') + ' / ' + STEPS.length;
+  document.querySelector('.app').classList.toggle('opening', !!st.pre);
+  document.querySelectorAll('.ix').forEach(el => el.classList.toggle('on', el.dataset.k === st.k));
   $('#prev').disabled = cur === 0;
 }
 function countUp(b) {
@@ -810,7 +974,7 @@ function countUp(b) {
 function go(i) {
   const prevI = cur; cur = clamp(i, 0, STEPS.length - 1); tip.hidden = true;
   hud();
-  if (first) { first = false; render(true, { dur: 1500, spread: 1200, order: d => Math.hypot(d.to.x - W / 2, d.to.y - H / 2) }); }
+  if (first) { first = false; render(true, { dur: 1600, spread: 1300, order: d => Math.hypot(d.to.x - W / 2, d.to.y - H / 2) }); }
   else render(true, { within: sameChart(prevI, cur) });
   try { history.replaceState(null, '', '#' + STEPS[cur].k); } catch (e) {}
 }
